@@ -1,0 +1,130 @@
+(function(root){
+  'use strict';
+  const unique=values=>[...new Set(values.filter(v=>v!==null&&v!==undefined&&v!==''))];
+  const deliveryLabels={sent:'已发送',pending:'待执行',failed:'发送失败',unknown:'回执待同步'};
+  const personKey=t=>(t.corpId||'demo-corp')+':'+(t.unionid||t.externalId||t.id||'');
+  function demoData(){
+    const contacts=['X','Y','Z','W','Q','R'].map((id,index)=>({id,name:id+' 好友',phone:'138****100'+(index+1),email:id.toLowerCase()+'@example.com',uid:'uid-'+id,corpId:'demo-corp',externalId:'wm-'+id,unionid:id==='R'?'':'ui-'+id,sender:'销售示例'}));
+    const companies=[
+      {id:'COMPANY_A',code:'CODE_A',name:'示例烘焙公司 A',customerIds:['A','A2']},
+      {id:'COMPANY_B',code:'CODE_B',name:'示例餐饮公司 B',customerIds:['B']},
+      {id:'COMPANY_C',code:'CODE_C',name:'示例食品公司 C',customerIds:['C']}
+    ];
+    const leads=[['X','A'],['Y','A2'],['Z','B'],['W','C']].map(([id,customerId])=>({id:'LEAD-'+id,unionid:'ui-'+id,customerId}));
+    const target=(id,delivery,deliveryTime=null)=>({...contacts.find(p=>p.id===id),delivery,deliveryTime});
+    const tasks=[
+      {id:'WECOM-001',name:'冬季烘焙产品资讯',time:'2026-11-30T02:00:00.000Z',message:'您好，本期烘焙产品资讯已更新。欢迎了解奶油、黄油与芝士的应用方案，详情请联系您的专属销售。',attachment:{type:'link',title:'冬季烘焙应用方案',description:'产品资讯与应用建议 · 示例链接卡片'},targets:[target('X','sent','2026-11-30T02:05:00.000Z'),target('Y','pending')]},
+      {id:'WECOM-002',name:'餐饮客户月末关怀',time:'2026-11-29T06:30:00.000Z',message:'您好，月末备货计划开始啦。如需了解餐饮产品库存及配送安排，请联系专属销售。',targets:[target('Z','failed')]},
+      {id:'WECOM-003',name:'客户资料核对提醒',time:'2026-11-28T01:30:00.000Z',message:'您好，请协助核对公司及账号资料，以便提供产品与服务资讯。',targets:[target('Q','sent','2026-11-28T01:35:00.000Z'),target('R','sent','2026-11-28T01:36:00.000Z')]}
+    ];
+    const companyNames=['示例烘焙公司 A','示例餐饮公司 B','示例食品公司 C','示例酒店公司 D','示例零售公司 E','示例供应链公司 F','示例咖啡公司 G','示例商贸公司 H','示例连锁公司 I','示例食品公司 J','示例餐饮公司 K','示例烘焙公司 L'];
+    const names=['张晨','李欣','王宁','陈悦','刘洋','赵敏','周航','吴桐','徐佳','孙睿','胡静','郑凯'];
+    for(let i=0;i<companyNames.length;i++){
+      const letter=String.fromCharCode(65+i);
+      let company=companies.find(c=>c.code==='CODE_'+letter);
+      if(!company){company={id:'COMPANY_'+letter,code:'CODE_'+letter,name:companyNames[i],customerIds:[]};companies.push(company);}
+      const existing=leads.filter(l=>company.customerIds.includes(l.customerId)).length;
+      for(let j=existing;j<12;j++){
+        const suffix=letter+String(j+1).padStart(2,'0'),id='USER-'+suffix,customerId='CUST-'+suffix;
+        contacts.push({id,name:names[j],phone:'139****'+String((i+1)*100+j+1).padStart(4,'0'),email:suffix.toLowerCase()+'@example.com',uid:'uid-'+suffix,corpId:'demo-corp',externalId:'wm-'+suffix,unionid:'ui-'+suffix,sender:'销售示例'});
+        leads.push({id:'LEAD-'+suffix,unionid:'ui-'+suffix,customerId});company.customerIds.push(customerId);
+      }
+    }
+    const subjects=['新品资料定向推送','客户关怀与服务回访','节前备货提醒','产品资料补充通知','会员权益更新'];
+    for(let batch=0;batch<3;batch++)for(let stateIndex=0;stateIndex<5;stateIndex++){
+      const state=['sent','partial','pending','failed','unknown'][stateIndex],index=batch*5+stateIndex;
+      const minute=50-stateIndex*10;
+      const sentAt=`2026-11-${30-batch}T03:${minute+2}:00.000Z`,createdAt=`2026-11-${30-batch}T03:${minute}:00.000Z`;
+      const targets=[];
+      for(let offset=0;offset<6;offset++){
+        const company=companies[(batch*3+offset)%companies.length];
+        const ids=leads.filter(l=>company.customerIds.includes(l.customerId)).map(l=>l.unionid);
+        contacts.filter(p=>ids.includes(p.unionid)).slice(0,8).forEach((p,j)=>{
+          const delivery=state==='partial'?(offset<3&&j<4?'sent':['pending','failed','unknown'][j%3]):state;
+          targets.push({...p,delivery,deliveryTime:delivery==='sent'?sentAt:null});
+        });
+      }
+      tasks.push({id:'SAMPLE-'+String(index+1).padStart(3,'0'),name:subjects[stateIndex]+'（'+['一','二','三'][batch]+'）',time:createdAt,message:'您好，'+subjects[stateIndex]+'信息已更新。本期提供产品资料、应用建议及服务安排，请查收；如有需要，请联系您的专属销售。',targets});
+    }
+    const directory={sampleVersion:2,companies,leads,contacts,tasks,companySource:'市场线索－公司',syncedAt:'2026-11-30T04:00:00.000Z'};
+    saveLedgers(directory);return directory;
+  }
+  function resolve(target,directory){
+    if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
+    const leads=directory.leads.filter(l=>l.unionid===target.unionid);
+    if(!leads.length)return {matches:[],issues:['UnionID 未匹配到线索']};
+    const matches=[],issues=[];
+    for(const lead of leads){
+      if(!lead.customerId){issues.push('线索缺少 Customer ID');continue;}
+      const records=directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId));
+      if(!records.length){issues.push('Customer ID 未匹配到公司对象');continue;}
+      if(records.some(c=>!c.code)){issues.push('公司对象缺少 Customer Code');continue;}
+      const codes=unique(records.map(c=>c.code));
+      if(codes.length!==1){issues.push('Customer ID 对应多个 Customer Code，需核对');continue;}
+      const companies=directory.companies.filter(c=>c.code===codes[0]);
+      if(unique(companies.map(c=>c.name)).length>1){issues.push('Customer Code 对应不同公司信息，需核对');continue;}
+      const company=companies[0];
+      if(!matches.some(m=>m.leadId===lead.id&&m.companyCode===company.code))matches.push({leadId:lead.id,customerId:lead.customerId,companyCode:company.code,company:company.name});
+    }
+    return {matches,issues:unique(issues)};
+  }
+  function linkedLeads(directory){
+    return directory.leads.filter(lead=>!lead.unlinked).map(lead=>{
+      const person=lead.unionid?directory.contacts.find(p=>p.unionid===lead.unionid):null;
+      const companies=lead.customerId?directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId)):[];
+      const codes=unique(companies.map(c=>c.code)),names=unique(companies.map(c=>c.name));
+      const matched=codes.length===1&&names.length<=1&&companies.every(c=>c.code);
+      return {id:lead.id,name:lead.name??person?.name??'',phone:lead.phone??person?.phone??'',company:matched?(names[0]||''):companies.length?'待核对':'',customerId:lead.customerId||'',customerCode:matched?codes[0]:''};
+    });
+  }
+  function taskRows(directory,task){
+    const recipients=new Map();
+    task.targets.forEach((target,index)=>{
+      const key=target.unionid||target.externalId||target.id?personKey(target):'unidentified-'+index;
+      const previous=recipients.get(key);
+      // A successful receipt remains authoritative when another sender has not sent.
+      if(!previous||previous.delivery!=='sent'||(target.delivery==='sent'&&(target.deliveryTime||'')>(previous.deliveryTime||'')))recipients.set(key,target);
+    });
+    return [...recipients].map(([key,target])=>({key,target,...resolve(target,directory)}));
+  }
+  function userRecord(person,matches,receipt){
+    return {key:personKey(person),name:person.name||'',phone:person.phone||'',email:person.email||'',uid:person.uid||'',unionid:person.unionid||'',customerIds:unique(matches.map(m=>m.customerId)),sent:receipt?.target.delivery==='sent',delivery:receipt?.target.delivery||'not_targeted',deliveryTime:receipt?.target.deliveryTime||null};
+  }
+  function buildLedger(directory,task){
+    const rows=taskRows(directory,task);
+    const people=new Map(directory.contacts.map(p=>[personKey(p),p]));
+    for(const row of rows)people.set(row.key,{...row.target,...people.get(row.key)});
+    const companies=directory.companies.map((company,index)=>{
+      const users=[];
+      for(const person of people.values()){
+        const matches=resolve(person,directory).matches.filter(m=>company.code&&m.companyCode===company.code);
+        if(matches.length)users.push(userRecord(person,matches,rows.find(r=>r.key===personKey(person))));
+      }
+      return {id:company.id||company.code||'missing-'+index,name:company.name,code:company.code||'',users,sent:users.some(u=>u.sent),coveredUsers:users.filter(u=>u.sent).length};
+    });
+    const counts={};for(const row of rows){const status=row.target.delivery in deliveryLabels?row.target.delivery:'unknown';counts[status]=(counts[status]||0)+1;}
+    const successful=counts.sent||0;
+    const status=!rows.length?'pending':successful===rows.length?'sent':successful?'partial':counts.pending?'pending':counts.unknown?'unknown':'failed';
+    const sentTimes=rows.filter(r=>r.target.delivery==='sent').map(r=>r.target.deliveryTime).filter(Boolean).sort();
+    return {version:1,recordedAt:directory.syncedAt||directory.pulledAt||new Date().toISOString(),companies,coveredCompanies:unique(companies.filter(c=>c.sent).map(c=>c.code)).length,status,sendTime:task.sendTime||sentTimes[0]||null,counts,unmatched:rows.filter(r=>!r.matches.length).map(r=>({...userRecord({...r.target,...people.get(r.key)},[],r),issues:r.issues}))};
+  }
+  function saveLedgers(directory){
+    let changed=false;
+    for(const task of directory.tasks)if(!task.ledger){task.ledger=buildLedger(directory,task);changed=true;}
+    return changed;
+  }
+  const taskStatusLabels={sent:'已发送',partial:'部分发送',pending:'待发送',failed:'发送失败',unknown:'待同步'};
+  function snapshotTarget(target,state) {
+    const associations=state.accounts.flatMap(account=>{
+      if(state.blocked.some(r=>r.person===target.person&&r.account===account.id))return [];
+      const sources=[];
+      if(state.events.some(e=>e.person===target.person&&e.account===account.id))sources.push('历史登录');
+      if(state.bindings.some(e=>e.person===target.person&&e.account===account.id))sources.push('人工绑定');
+      if(!sources.length)return [];
+      return [{leadId:account.leadId||'DEMO-LEAD-'+account.id,customerId:account.id,customerCode:account.code||'',company:account.company||'',sfContactId:account.sfContactId||'',salesName:account.salesName||'',salesId:account.salesId||'',salesOffice:account.salesOffice||'',region:account.region||'待同步',leadStatus:account.status||'待同步',sources,matched:target.accounts.includes(account.id)}];
+    });
+    return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
+  }
+  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget};
+  if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
+})(globalThis);

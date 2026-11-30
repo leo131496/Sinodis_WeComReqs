@@ -1,0 +1,69 @@
+'use strict';
+const reportFilters=new Map();
+const statusLabels=ReportModel.taskStatusLabels;
+const sentTag=sent=>tag(sent?'已发送':'未发送',sent?'':'gray');
+const taskStatusTag=status=>tag(statusLabels[status]||'待同步',({sent:'',partial:'orange',pending:'gray',failed:'red',unknown:'gray'})[status]);
+const textMatches=(values,keyword)=>values.join(' ').toLowerCase().includes(keyword.toLowerCase());
+function reportRoute(){
+  try{const parts=location.hash.slice(1).split('/').map(decodeURIComponent);return {taskId:parts[0]==='tasks'?parts[1]:null,companyId:parts[2]==='companies'?parts[3]:null};}catch{return {};}
+}
+function reportHref(taskId,companyId){return '#tasks'+(taskId?'/'+encodeURIComponent(taskId):'')+(companyId?'/companies/'+encodeURIComponent(companyId):'');}
+function goReportList(){location.hash='tasks';if(data)render();}
+function reportFilter(){const key=location.hash||'#tasks';if(!reportFilters.has(key))reportFilters.set(key,{keyword:'',status:'',from:'',to:'',page:1,pageSize:10});return reportFilters.get(key);}
+function filterForm(kind){
+  const f=reportFilter(),statuses=kind==='tasks'?statusLabels:{sent:'已发送',unsent:'未发送'};
+  return `<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>${kind==='tasks'?'群发任务 / 内容':kind==='companies'?'公司名称 / Customer Code':'姓名 / 手机号码 / 邮箱 / ID'}<input id="report-keyword" type="search" placeholder="${kind==='tasks'?'搜索任务名称或群发内容':kind==='companies'?'搜索公司名称或 Customer Code':'搜索用户信息'}" value="${esc(f.keyword)}"></label><label>${kind==='tasks'?'发送状态':'是否发送'}<select id="report-status"><option value="">全部状态</option>${Object.entries(statuses).map(([key,label])=>`<option value="${key}" ${f.status===key?'selected':''}>${label}</option>`).join('')}</select></label>${kind==='tasks'?`<label>发送时间<div class="report-date-range"><input id="report-from" type="date" aria-label="开始日期" value="${f.from}"><span>至</span><input id="report-to" type="date" aria-label="结束日期" value="${f.to}"></div></label>`:''}<div class="report-filter-actions"><button class="primary">查询</button><button type="button" onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>`;
+}
+function applyReportFilters(){const from=$('report-from')?.value||'',to=$('report-to')?.value||'';if(from&&to&&from>to){$('report-error').textContent='开始日期不能晚于结束日期。';return;}Object.assign(reportFilter(),{keyword:$('report-keyword').value.trim(),status:$('report-status')?.value||'',from,to,page:1});render();}
+function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',from:'',to:'',page:1});render();}
+function visibleTasks(){const f=reportFilter();return data.reporting.tasks.filter(t=>{const date=t.ledger.sendTime?new Date(new Date(t.ledger.sendTime).getTime()+8*3600000).toISOString().slice(0,10):'';return textMatches([t.name,t.message,t.id],f.keyword)&&(!f.status||t.ledger.status===f.status)&&(!f.from||(date&&date>=f.from))&&(!f.to||(date&&date<=f.to));}).sort((a,b)=>b.time.localeCompare(a.time));}
+function visibleRecords(records,kind){const f=reportFilter();return records.filter(r=>(!f.status||(f.status==='sent')===r.sent)&&textMatches(kind==='companies'?[r.name,r.code]:[r.name,r.phone,r.email,r.uid,...r.customerIds],f.keyword));}
+function pagedRows(rows){const f=reportFilter();f.page=Math.max(1,Math.min(f.page,Math.max(1,Math.ceil(rows.length/f.pageSize))));return rows.slice((f.page-1)*f.pageSize,f.page*f.pageSize);}
+function pagination(total){
+  const f=reportFilter(),pages=Math.max(1,Math.ceil(total/f.pageSize));
+  const numbers=[...new Set([1,...Array.from({length:5},(_,i)=>f.page+i-2).filter(p=>p>0&&p<=pages),pages])].sort((a,b)=>a-b);
+  return `<footer class="report-pagination"><span class="page-total">共 ${total} 条${total?'，第 '+((f.page-1)*f.pageSize+1)+'–'+Math.min(total,f.page*f.pageSize)+' 条':''}</span><label>每页<select id="report-page-size" aria-label="每页条数" onchange="setReportPageSize(this.value)">${[5,10,20,50].map(size=>`<option value="${size}" ${size===f.pageSize?'selected':''}>${size} 条</option>`).join('')}</select></label><nav aria-label="列表分页"><button type="button" aria-label="上一页" onclick="setReportPage(${f.page-1})" ${f.page===1?'disabled':''}>上一页</button>${numbers.map((p,i)=>`${i&&p>numbers[i-1]+1?'<span class="page-gap">…</span>':''}<button type="button" aria-label="第 ${p} 页" ${p===f.page?'aria-current="page"':''} onclick="setReportPage(${p})">${p}</button>`).join('')}<button type="button" aria-label="下一页" onclick="setReportPage(${f.page+1})" ${f.page===pages?'disabled':''}>下一页</button></nav></footer>`;
+}
+function setReportPage(page){reportFilter().page=page;render();document.querySelector('.report-pagination [aria-current=page]')?.focus({preventScroll:true});}
+function setReportPageSize(value){if(![5,10,20,50].includes(Number(value)))return;Object.assign(reportFilter(),{page:1,pageSize:Number(value)});render();$('report-page-size').focus({preventScroll:true});}
+function panelHeading(title,count){return `<header class="report-table-heading"><h2>${title}<span>${count}</span></h2><button id="export-report" onclick="exportReport()">导出列表</button></header>`;}
+function breadcrumb(task,company){return `<nav class="report-breadcrumb" aria-label="页面路径"><a href="#tasks">群发任务列表</a>${task?`<span>/</span>${company?`<a href="${reportHref(task.id)}">${esc(task.name)}</a>`:`<strong aria-current="page">${esc(task.name)}</strong>`}`:''}${company?`<span>/</span><strong aria-current="page">${esc(company.name)} · 用户明细</strong>`:''}</nav>`;}
+function taskContext(task){return `<section class="panel task-context"><div class="task-context-heading"><div><h2>${esc(task.name)}</h2><p>${esc(task.id)}</p></div>${taskStatusTag(task.ledger.status)}</div><dl class="task-facts"><div><dt>发送时间</dt><dd>${time(task.ledger.sendTime)}</dd></div><div><dt>覆盖公司数量</dt><dd>${task.ledger.coveredCompanies} 家</dd></div><div><dt>流水保存时间</dt><dd>${time(task.ledger.recordedAt)}</dd></div></dl><div class="task-content"><span>群发内容</span><p class="message-bubble">${esc(task.message)}</p>${task.attachment?`<div class="message-attachment"><strong>${esc(task.attachment.title)}</strong><p>${esc(task.attachment.description||'')}</p><small>链接卡片</small></div>`:''}</div></section>`;}
+function taskListPage(){
+  const tasks=visibleTasks(),total=data.reporting.companies.length;
+  return `<div class="report-source"><span class="report-demo-mark">演示数据</span><span>公司来源：后台「市场线索－公司」</span></div><div class="report-metrics"><div><span>公司总数</span><strong>${total}<small> 家</small></strong><p>包含市场线索－公司中的全部公司</p></div><div><span>群发任务总数</span><strong>${data.reporting.tasks.length}<small> 个</small></strong><p>点击详情查看公司流水与用户明细</p></div></div><section class="panel report-data" id="task-list">${panelHeading('群发任务列表',tasks.length)}${filterForm('tasks')}<div class="report-table-note">覆盖公司数量：本任务至少一位用户发送成功的公司数，按 Customer Code 去重。</div>${table(['群发任务名称','群发内容','发送状态','发送时间','覆盖公司数量','操作'],pagedRows(tasks).map(t=>[`<strong>${esc(t.name)}</strong><small>${esc(t.id)}</small>`,`<p class="report-message-excerpt">${esc(t.message)}</p>${t.attachment?tag('含链接卡片','blue'):''}`,taskStatusTag(t.ledger.status),time(t.ledger.sendTime),`<strong>${t.ledger.coveredCompanies}</strong> 家`,`<a class="detail-link" href="${reportHref(t.id)}">详情</a>`]),'没有符合条件的群发任务。')}${pagination(tasks.length)}</section>`;
+}
+function companyListPage(task){
+  const records=visibleRecords(task.ledger.companies,'companies');
+  return `${breadcrumb(task)}<a class="report-back" href="#tasks">‹ 返回任务列表</a>${taskContext(task)}<section class="panel report-data" id="company-ledger">${panelHeading('公司发送流水',records.length)}${filterForm('companies')}<div class="report-table-note">本任务同公司任一用户发送成功即为已发送；覆盖用户数量按本任务发送成功的用户去重。</div>${table(['公司名称','Customer Code','是否发送','覆盖用户数量','操作'],pagedRows(records).map(c=>[esc(c.name),esc(c.code||'—'),sentTag(c.sent),`<strong>${c.coveredUsers}</strong> 人`,`<a class="detail-link" href="${reportHref(task.id,c.id)}">用户明细</a>`]),'没有符合条件的公司流水。')}${pagination(records.length)}</section>`;
+}
+function userListPage(task,company){
+  const users=visibleRecords(company.users,'users');
+  return `${breadcrumb(task,company)}<a class="report-back" href="${reportHref(task.id)}">‹ 返回公司流水</a><section class="panel user-context"><div><span class="context-label">当前群发任务</span><h2>${esc(task.name)}</h2></div><div><span class="context-label">公司名称</span><h3>${esc(company.name)}</h3><p>Customer Code：${esc(company.code||'—')}</p></div><div><span class="context-label">覆盖用户数量</span><strong>${company.coveredUsers}<small> 人</small></strong><p>本公司 ${company.users.length} 位用户</p></div></section><section class="panel report-data" id="user-details">${panelHeading('用户明细',users.length)}${filterForm('users')}<div class="report-table-note">发送状态仅对应「${esc(task.name)}」，公司已发送不代表每位用户都已发送。</div>${table(['姓名','手机号码','邮箱','Customer ID','UID','是否发送'],pagedRows(users).map(u=>[esc(u.name||'—'),esc(u.phone||'—'),esc(u.email||'—'),esc(u.customerIds.join('、')||'—'),esc(u.uid||'—'),`${sentTag(u.sent)}${!u.sent?`<small>${esc(ReportModel.deliveryLabels[u.delivery]||'本任务未发送')}</small>`:''}`]),'没有符合条件的用户。')}${pagination(users.length)}</section>`;
+}
+function reportContext(){const route=reportRoute(),task=data.reporting.tasks.find(t=>t.id===route.taskId);const company=task?.ledger.companies.find(c=>c.id===route.companyId);return {...route,task,company};}
+function visibleLinkedLeads(){return ReportModel.linkedLeads(data.reporting).filter(lead=>textMatches([lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode],reportFilter().keyword));}
+function linkedLeadsPage(){
+  const leads=visibleLinkedLeads();
+  return `<div class="report-source"><span class="report-demo-mark">演示数据</span><span>查看线索对应的用户与公司信息</span></div><section class="panel report-data" id="linked-leads">${panelHeading('关联线索列表',leads.length)}<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>姓名 / 手机号码 / 公司 / 客户编码<input id="report-keyword" type="search" placeholder="搜索姓名、手机号码、公司或客户编码" value="${esc(reportFilter().keyword)}"></label><div class="report-filter-actions"><button class="primary">查询</button><button type="button" onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>${table(['姓名','手机号码','公司名称','Customer ID','Customer Code'],pagedRows(leads).map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode].map(value=>esc(value||'—'))),'暂无符合条件的关联线索。')}${pagination(leads.length)}</section>`;
+}
+function dashboardPage(){
+  const leadsActive=location.hash==='#leads';
+  for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(leadsActive?'leads':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(leadsActive){$('page-title').textContent='关联线索';$('crumb').textContent='关联线索';$('page-desc').textContent='查看线索关联的用户资料、公司及客户编码。';return linkedLeadsPage();}
+  const {taskId,companyId,task,company}=reportContext();
+  const title=companyId?'用户明细':taskId?'群发任务详情':'群发数据看板';$('page-title').textContent=title;$('crumb').textContent=title;
+  $('page-desc').textContent=companyId?'查看当前任务下每位用户的资料与发送结果。':taskId?'查看当前任务的公司发送流水，并逐级查询用户明细。':'按群发任务查看内容、发送结果与公司覆盖情况。';
+  if((taskId&&!task)||(companyId&&!company))return `${breadcrumb()}<div class="panel empty">未找到对应记录。<a href="#tasks">返回任务列表</a></div>`;
+  return company?userListPage(task,company):task?companyListPage(task):taskListPage();
+}
+function csvDownload(rows,filename){const content='\uFEFF'+rows.map(row=>row.map(value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportReport(){
+  const {task,company}=reportContext();let rows,name;
+  if(location.hash==='#leads'){rows=[['姓名','手机号码','公司名称','Customer ID','Customer Code'],...visibleLinkedLeads().map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode])];name='关联线索';}
+  else if(company){rows=[['姓名','手机号码','邮箱','Customer ID','UID','是否发送'],...visibleRecords(company.users,'users').map(u=>[u.name,u.phone,u.email,u.customerIds.join(';'),u.uid,u.sent?'已发送':'未发送'])];name=task.id+'-'+company.id+'-用户明细';}
+  else if(task){rows=[['公司名称','Customer Code','是否发送','覆盖用户数量'],...visibleRecords(task.ledger.companies,'companies').map(c=>[c.name,c.code,c.sent?'已发送':'未发送',c.coveredUsers])];name=task.id+'-公司发送流水';}
+  else{rows=[['群发任务名称','群发内容','发送状态','发送时间','覆盖公司数量'],...visibleTasks().map(t=>[t.name,t.message,statusLabels[t.ledger.status],time(t.ledger.sendTime),t.ledger.coveredCompanies])];name='群发任务列表';}
+  csvDownload(rows,name+'.csv');
+}
+window.addEventListener('hashchange',()=>{if(data){render();window.scrollTo(0,0);$('page-title').focus({preventScroll:true});}});
