@@ -17,18 +17,15 @@
   <nav class="demo-tabs" role="tablist" aria-label="演示端切换">
     <button class="demo-tab" id="tab-mobile" type="button" role="tab" aria-selected="false" aria-controls="panel-mobile" tabindex="-1" data-tab="mobile">手机端</button>
     <button class="demo-tab" id="tab-admin" type="button" role="tab" aria-selected="true" aria-controls="panel-admin" data-tab="admin">后台</button>
-    <button class="demo-tab" id="tab-flow" type="button" role="tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-tab="flow">数据流转图</button>
   </nav>
   <button class="demo-reset" id="reset-open" type="button" onclick="document.getElementById('reset-dialog').showModal()">重置演示</button>
 </header>
 <main class="demo-content">
   <section class="demo-panel" id="panel-mobile" role="tabpanel" aria-labelledby="tab-mobile" hidden></section>
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
-  <section class="demo-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=47e2852c779c"></script><script src="./static-api.js?v=47e2852c779c"></script><script>
-function openFlow(){selectTab('flow');}
+<script src="./report-model.js?v=4ccbd6e5855e"></script><script src="./static-api.js?v=4ccbd6e5855e"></script><script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
   try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
@@ -37,7 +34,8 @@ async function resetAllDemo(){
 }
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function showTab(name){
-  const active=name==='flow'?'flow':['mobile','wecom'].includes(name)?'mobile':'admin';
+  if(name==='flow'){history.replaceState(null,'','#mobile');name='mobile';}
+  const active=['mobile','wecom'].includes(name)?'mobile':'admin';
   for(const button of tabs){
     const selected=button.dataset.tab===active;
     button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
@@ -46,8 +44,8 @@ function showTab(name){
   const panel=document.getElementById('panel-'+active);
   let frame=panel.querySelector('iframe');
   if(!frame){
-    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户360',admin:'营销后台',flow:'数据流转图'})[active];
-    const target=new URL('./'+active+'.html?v='+"47e2852c779c",location.href),query=new URLSearchParams(location.search);
+    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台'})[active];
+    const target=new URL('./'+active+'.html?v='+"4ccbd6e5855e",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
       if(query.get('settings')==='1')target.searchParams.set('settings','1');
@@ -55,7 +53,7 @@ function showTab(name){
     if(['relations','leads','login-history'].includes(name))target.hash=name==='login-history'?name:'tasks';
     frame.src=target.pathname+target.search+target.hash;panel.append(frame);
   }else{if(['relations','leads','login-history'].includes(name))frame.contentWindow.location.hash=name==='login-history'?name:'tasks';frame.contentWindow.dispatchEvent(new Event('focus'));}
-  document.title='西诺 Demo · '+({mobile:'手机端',admin:'后台',flow:'数据流转图'})[active];
+  document.title='西诺 Demo · '+({mobile:'手机端',admin:'后台'})[active];
 }
 function selectTab(name){if(location.hash!=='#'+name)location.hash=name;showTab(name);}
 tabs.forEach((button,index)=>{
