@@ -3,19 +3,19 @@ const reportFilters=new Map();
 const statusLabels=ReportModel.taskStatusLabels;
 const sentTag=sent=>tag(sent?'已发送':'未发送',sent?'':'gray');
 const taskStatusTag=status=>tag(statusLabels[status]||'待同步',({sent:'',partial:'orange',pending:'gray',failed:'red',unknown:'gray'})[status]);
-const textMatches=(values,keyword)=>values.join(' ').toLowerCase().includes(keyword.toLowerCase());
+const textMatches=(values,keyword)=>values.join(' ').normalize('NFKC').toLowerCase().includes(keyword.normalize('NFKC').toLowerCase());
 function reportRoute(){
   try{const parts=location.hash.slice(1).split('/').map(decodeURIComponent);return {taskId:parts[0]==='tasks'?parts[1]:null,companyId:parts[2]==='companies'?parts[3]:null};}catch{return {};}
 }
 function reportHref(taskId,companyId){return '#tasks'+(taskId?'/'+encodeURIComponent(taskId):'')+(companyId?'/companies/'+encodeURIComponent(companyId):'');}
 function goReportList(){location.hash='tasks';if(data)render();}
-function reportFilter(){const key=location.hash||'#tasks';if(!reportFilters.has(key))reportFilters.set(key,{keyword:'',status:'',from:'',to:'',page:1,pageSize:10});return reportFilters.get(key);}
+function reportFilter(){const key=location.hash||'#tasks';if(!reportFilters.has(key))reportFilters.set(key,{keyword:'',status:'',from:'',to:'',page:1,pageSize:10,...(key==='#relations'?{scope:'legacy'}:{})});return reportFilters.get(key);}
 function filterForm(kind){
   const f=reportFilter(),statuses=kind==='tasks'?statusLabels:{sent:'已发送',unsent:'未发送'};
   return `<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>${kind==='tasks'?'群发任务 / 内容':kind==='companies'?'公司名称 / Customer Code':'姓名 / 手机号码 / 邮箱 / ID'}<input id="report-keyword" type="search" placeholder="${kind==='tasks'?'搜索任务名称或群发内容':kind==='companies'?'搜索公司名称或 Customer Code':'搜索用户信息'}" value="${esc(f.keyword)}"></label><label>${kind==='tasks'?'发送状态':'是否发送'}<select id="report-status"><option value="">全部状态</option>${Object.entries(statuses).map(([key,label])=>`<option value="${key}" ${f.status===key?'selected':''}>${label}</option>`).join('')}</select></label>${kind==='tasks'?`<label>发送时间<div class="report-date-range"><input id="report-from" type="date" aria-label="开始日期" value="${f.from}"><span>至</span><input id="report-to" type="date" aria-label="结束日期" value="${f.to}"></div></label>`:''}<div class="report-filter-actions"><button class="primary">查询</button><button type="button" onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>`;
 }
 function applyReportFilters(){const from=$('report-from')?.value||'',to=$('report-to')?.value||'';if(from&&to&&from>to){$('report-error').textContent='开始日期不能晚于结束日期。';return;}Object.assign(reportFilter(),{keyword:$('report-keyword').value.trim(),status:$('report-status')?.value||'',from,to,page:1});render();}
-function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',from:'',to:'',page:1});render();}
+function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',from:'',to:'',page:1,...(location.hash==='#relations'?{scope:'legacy'}:{})});render();}
 function visibleTasks(){const f=reportFilter();return data.reporting.tasks.filter(t=>{const date=t.ledger.sendTime?new Date(new Date(t.ledger.sendTime).getTime()+8*3600000).toISOString().slice(0,10):'';return textMatches([t.name,t.message,t.id],f.keyword)&&(!f.status||t.ledger.status===f.status)&&(!f.from||(date&&date>=f.from))&&(!f.to||(date&&date<=f.to));}).sort((a,b)=>b.time.localeCompare(a.time));}
 function visibleRecords(records,kind){const f=reportFilter();return records.filter(r=>(!f.status||(f.status==='sent')===r.sent)&&textMatches(kind==='companies'?[r.name,r.code]:[r.name,r.phone,r.email,r.uid,...r.customerIds],f.keyword));}
 function pagedRows(rows){const f=reportFilter();f.page=Math.max(1,Math.min(f.page,Math.max(1,Math.ceil(rows.length/f.pageSize))));return rows.slice((f.page-1)*f.pageSize,f.page*f.pageSize);}
@@ -47,23 +47,33 @@ function linkedLeadsPage(){
   const leads=visibleLinkedLeads();
   return `<div class="report-source"><span class="report-demo-mark">演示数据</span><span>查看线索对应的用户与公司信息</span></div><section class="panel report-data" id="linked-leads">${panelHeading('关联线索列表',leads.length)}<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>姓名 / 手机号码 / 公司 / 客户编码<input id="report-keyword" type="search" placeholder="搜索姓名、手机号码、公司或客户编码" value="${esc(reportFilter().keyword)}"></label><div class="report-filter-actions"><button class="primary">查询</button><button type="button" onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>${table(['姓名','手机号码','公司名称','Customer ID','Customer Code'],pagedRows(leads).map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode].map(value=>esc(value||'—'))),'暂无符合条件的关联线索。')}${pagination(leads.length)}</section>`;
 }
+const relationScopes={legacy:'原版公司样例',broadcast:'群发联动样例',all:'全部记录'};
+// These are the two companies from the original company-association demo.
+const originalRelation=user=>['co-xinuo','co-zhiqu'].includes(user.companyId);
+const relationClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function relationTime(value){if(!value)return '—';const p=Object.fromEntries(relationClock.formatToParts(new Date(value)).map(p=>[p.type,p.value]));return `${p.month}-${p.day} ${p.hour}:${p.minute}`;}
+function scopedRelations(){
+  const scope=reportFilter().scope;
+  return data.directory.users.map(user=>({user,record:data.directory.records.find(r=>r.id===user.id),company:data.reporting.companies.find(c=>c.id===user.companyId)})).filter(({user,record})=>record&&(scope==='all'||originalRelation(user)===(scope==='legacy'))).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
+}
 function visibleRelations(){
   const f=reportFilter();
-  return data.directory.users.map(user=>({user,record:data.directory.records.find(r=>r.id===user.id),company:data.reporting.companies.find(c=>c.id===user.companyId)})).filter(({user,record,company})=>record&&(!f.status||(f.status==='bound')===Boolean(record.leadId))&&textMatches([user.id,user.oneId,record.customerId,user.unionid,user.name,record.leadId,company?.name],f.keyword));
+  return scopedRelations().filter(({user,record,company})=>(!f.status||(f.status==='bound')===Boolean(record.leadId))&&textMatches([user.id,user.oneId,record.customerId,user.unionid,user.name,record.leadId,company?.name],f.keyword));
 }
 function relationResults(){
   const rows=visibleRelations();
   return table(['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改','操作'],pagedRows(rows).map(({user,record})=>[
-    esc(user.oneId||'—'),record.customerId?esc(record.customerId):'—'+(record.modifiedAt?'<small>已清空</small>':''),esc(user.unionid||'—'),esc(user.name),esc(record.leadId||'—'),tag(record.leadId?'已关联':'未关联',record.leadId?'':'gray'),time(record.modifiedAt),record.leadId?`<button class="relation-unbind" data-relation-id="${esc(record.id)}" aria-label="解绑 · ${esc(user.name)}">解绑</button>`:'<span class="muted">—</span>'
+    esc(user.oneId||'—'),record.customerId?esc(record.customerId):'—'+(record.modifiedAt?'<small>已清空</small>':''),esc(user.unionid||'—'),esc(user.name),esc(record.leadId||'—'),tag(record.leadId?'已关联':'未关联',record.leadId?'':'gray'),relationTime(record.modifiedAt),record.leadId?`<button class="relation-unbind" data-relation-id="${esc(record.id)}" aria-label="解绑 · ${esc(user.name)}">解绑</button>`:'<span class="muted">—</span>'
   ]),'未找到对应关系，可修改搜索词或状态筛选。')+pagination(rows.length);
 }
 function setRelationFilter(){
   Object.assign(reportFilter(),{keyword:$('relation-input').value.trim(),status:$('relation-filter').value,page:1});
   $('relation-results').innerHTML=relationResults();
 }
+function setRelationScope(scope){if(!(scope in relationScopes))return;Object.assign(reportFilter(),{scope,page:1});render();$('relation-scope').focus({preventScroll:true});}
 function relationsPage(){
-  const count=data.directory.records.filter(r=>r.leadId).length,f=reportFilter();
-  return `<nav class="report-breadcrumb" aria-label="页面路径"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong aria-current="page">对应关系</strong></nav><section class="panel report-data" id="relation-list">${panelHeading('对应关系列表',data.directory.records.length)}<div class="report-table-note" id="relation-count">${data.directory.records.length} 条记录 · ${count} 条已关联</div><form class="report-filters" onsubmit="event.preventDefault();setRelationFilter()"><label>搜索对应关系<input id="relation-input" type="search" placeholder="查姓名、ID 或公司" value="${esc(f.keyword)}" oninput="setRelationFilter()"></label><label>关联状态<select id="relation-filter" onchange="setRelationFilter()"><option value="">全部状态</option><option value="bound" ${f.status==='bound'?'selected':''}>已关联</option><option value="open" ${f.status==='open'?'selected':''}>未关联</option></select></label><button type="button" onclick="clearReportFilters()">重置筛选</button></form><div id="relation-results">${relationResults()}</div></section>`;
+  const rows=scopedRelations(),count=rows.filter(({record})=>record.leadId).length,f=reportFilter();
+  return `<nav class="report-breadcrumb" aria-label="页面路径"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong aria-current="page">对应关系</strong></nav><section class="panel report-data" id="relation-list"><header class="relation-toolbar"><div class="relation-title"><h2>对应关系列表</h2><p id="relation-count">${rows.length} 条记录 · ${count} 条已关联</p></div><form class="relation-tools" onsubmit="event.preventDefault();setRelationFilter()"><select id="relation-scope" aria-label="数据范围" onchange="setRelationScope(this.value)">${Object.entries(relationScopes).map(([value,label])=>`<option value="${value}" ${f.scope===value?'selected':''}>${label}</option>`).join('')}</select><input id="relation-input" type="search" aria-label="搜索对应关系" placeholder="查姓名、ID 或公司" autocomplete="off" value="${esc(f.keyword)}" oninput="setRelationFilter()"><select id="relation-filter" aria-label="关联状态" onchange="setRelationFilter()"><option value="">全部状态</option><option value="bound" ${f.status==='bound'?'selected':''}>已关联</option><option value="open" ${f.status==='open'?'selected':''}>未关联</option></select><button type="button" onclick="clearReportFilters()">重置筛选</button><button type="button" id="export-report" onclick="exportReport()">导出列表</button></form></header><div id="relation-results">${relationResults()}</div></section>`;
 }
 function confirmRelationUnbind(id){
   const user=data.directory.users.find(u=>u.id===id),record=data.directory.records.find(r=>r.id===id);
