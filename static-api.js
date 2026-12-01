@@ -1056,6 +1056,30 @@ function prepareLoginBindings(){
   if(changed)state.revision++;
   return changed;
 }
+function prepareProfileExamples(){
+  let changed=false;
+  for(const customer of state.people){
+    if(customer.tags===undefined){customer.tags=customer.id==='X'?['高意向','视频号','烘焙客户','会员关注']:[];changed=true;}
+    if(customer.email===undefined){customer.email=customer.id==='X'?'lee@example.com':'';changed=true;}
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function prepareAssociationExamples(){
+  if(state.associationSampleVersion===1)return false;
+  // Only replace untouched seed bindings, preserving customer edits and explicit unbinds.
+  const automaticAccounts=mobileExampleAccounts().filter((_,i)=>i%2===1);
+  state.bindings=state.bindings.filter(binding=>!automaticAccounts.some(account=>{
+    const seed=mobileExampleBinding(account);return Object.keys(seed).every(key=>binding[key]===seed[key]);
+  }));
+  for(const id of ['REL-0104','REL-0106','REL-0110','REL-0113','REL-0108','REL-0134','REL-0137']){
+    const record=state.directory.records.find(r=>r.id===id),user=state.directory.users.find(u=>u.id===id);
+    if(!record||!user?.unionid||record.version!==1||record.bindingVersion!==1||record.bindingUpdatedAt!==(record.modifiedAt||null)||record.unionid&&record.unionid!==user.unionid)continue;
+    record.unionid=user.unionid;record.bindingStatus='automatic';record.salesUserId=demoSalesUser.userId;record.salesUserName=demoSalesUser.userName;record.bindingVersion++;
+  }
+  state.associationSampleVersion=1;state.revision++;
+  return true;
+}
 function setLoginBinding(record,status,unionid){
   const user=state.directory.users.find(u=>u.id===record.id);
   const associationId=status==='pending'?'':String(unionid||record.unionid||user?.unionid||'').trim();
@@ -1080,7 +1104,12 @@ function view(){return {...state,currentSales:demoSalesUser,relations:relations(
 
 function preview(b){if(!['short','long'].includes(b.mode))fail('请选择短期或长期圈选');const input=text(b.codes,30000);const normalized=input.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>!/^\s*"?(?:customer[ _]?code|code)"?\s*$/i.test(line)).join('\n');const codes=[...new Set(normalized.split(/[\s,，;；]+/).map(s=>s.trim().replace(/^"|"$/g,'')).filter(Boolean))];if(!codes.length)fail('请至少提供一个客户编码');if(codes.length>1000)fail('演示最多支持1000个编码');const exceptions=[],hits=new Map(),mapped=[];for(const code of codes){const matches=state.accounts.filter(a=>a.code===code);if(!matches.length){exceptions.push({code,reason:'未找到编码对应的EC账号'});continue}for(const a of matches){mapped.push({code,account:a.id,company:a.company});const ps=b.mode==='short'?[latest(a.id)].filter(Boolean):[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))];if(!ps.length)exceptions.push({code,account:a.id,reason:'没有可匹配的登录人'});for(const id of ps){const p=person(id);if(blocked(id,a.id)){exceptions.push({code,account:a.id,person:id,reason:'账号关系已停用'});continue}if(!p.reachable){exceptions.push({code,account:a.id,person:id,reason:'企微好友不可触达'});continue}if(!hits.has(id))hits.set(id,{person:id,name:p.name,externalId:p.externalId,sender:p.sender,accounts:[],codes:[]});const hit=hits.get(id);if(!hit.accounts.includes(a.id))hit.accounts.push(a.id);if(!hit.codes.includes(code))hit.codes.push(code)}}}
  const result={id:crypto.randomUUID(),revision:state.revision,time:new Date().toISOString(),mode:b.mode,codes,mapped,candidates:[...hits.values()],exceptions};snapshots.set(result.id,result);if(snapshots.size>100)snapshots.delete(snapshots.keys().next().value);return result}
-function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='unbind-login'){
+function action(b){const actor=b.actor;if(b.action==='profile-tags'){
+  const customer=person(b.person);
+  if(b.revision!==state.revision)fail('客户资料已更新，请重新打开标签编辑',409);
+  if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>12))fail('最多12个标签，每个标签1至12个字');
+  customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
+}else if(b.action==='bind-login'||b.action==='unbind-login'){
   const record=state.directory.records.find(r=>r.id===b.id);
   if(!record)fail('登录历史记录不存在',404);
   if(b.bindingVersion!==record.bindingVersion)fail('绑定状态已更新，请刷新后重试',409);
@@ -1128,7 +1157,7 @@ function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='u
  else if(b.action==='config'){if(b.revision!==state.revision)fail('配置已发生变化，请刷新后重新保存',409);const c=b.config;if(!c||!['short','long'].includes(c.phase)||!c.cards||!Array.isArray(c.fields))fail('配置格式无效');const name=text(c.objectName,30);if(c.customerIdIdentity!==false)fail('CustomerID不能参与自然人身份归并');const valid=new Set(fieldDefinitions.map(f=>f.key));if(c.fields.some(k=>!valid.has(k))||fieldDefinitions.some(f=>f.required&&!c.fields.includes(f.key)))fail('字段配置不合法，公司、CustomerID和Customer Code必须保留');for(const key of ['market','manual','history','sf'])if(typeof c.cards[key]!=='boolean')fail('卡片开关无效');state.config={phase:c.phase,objectName:name,customerIdIdentity:false,cards:{market:c.cards.market,manual:c.cards.manual,history:c.cards.history,sf:c.cards.sf},fields:[...new Set(c.fields)]};commit('保存360展示配置',name,`阶段：${c.phase==='short'?'短期':'长期'}；启用${c.fields.length}个字段`,actor)}
  else if(b.action==='reachability'){const p=person(b.person);if(typeof b.reachable!=='boolean')fail('好友状态无效');p.reachable=b.reachable;commit('修改演示好友状态',p.name,b.reachable?'企微关系有效':'企微好友不可触达',actor)}
  else if(b.action==='task'){const existing=state.tasks.find(t=>t.snapshotId===b.snapshotId);if(existing)return {...view(),createdTask:existing};const snap=snapshots.get(b.snapshotId);if(!snap)fail('预览已失效，请重新生成',409);if(snap.revision!==state.revision)fail('关系或配置已更新，请重新生成名单',409);if(!Array.isArray(b.people)||!b.people.length)fail('请至少选择一位好友');const targets=[...new Set(b.people)];if(targets.some(id=>!snap.candidates.some(p=>p.person===id)))fail('名单包含预览之外的好友');const task={id:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase(),snapshotId:snap.id,name:text(b.name,80),message:text(b.message,1000),mode:snap.mode,time:new Date().toISOString(),targets:snap.candidates.filter(p=>targets.includes(p.person)).map(p=>reportModel.snapshotTarget(p,state)),reportVersion:1,snapshotAt:new Date().toISOString(),status:'模拟完成',codes:snap.codes};state.tasks.unshift(task);commit('创建演示群发任务',task.id,`${targets.length}位好友，仅模拟，不发送消息`,actor);return {...view(),createdTask:task}}
- else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();prepareLoginBindings();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
+ else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();prepareLoginBindings();prepareProfileExamples();prepareAssociationExamples();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
 
   // GitHub projects share one origin's small localStorage quota; keep this demo in its own database.
   function storedState(mode,value){
@@ -1165,8 +1194,11 @@ function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='u
     const mobileLoginsChanged=prepareMobileLoginExamples();
     const directoryChanged=prepareDirectory(legacySaved);
     const reportingChanged=reportModel.prepareCompanyDetails(state.reporting);
+    const profileChanged=prepareProfileExamples();
+    const loginBindingsChanged=prepareLoginBindings();
+    const associationChanged=prepareAssociationExamples();
     if(reportingChanged)state.revision++;
-    dirty=prepareLoginBindings()||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
+    dirty=loginBindingsChanged||associationChanged||profileChanged||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;

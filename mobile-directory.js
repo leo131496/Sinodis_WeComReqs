@@ -1,6 +1,7 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousMobileRender=render,previousAccountDetail=renderDetail;
 let companyQuery='',companyId=null;
+let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
 const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
 const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
@@ -8,21 +9,33 @@ const directoryFields=rows=>rows.map(([label,value])=>`<div class="field"><span>
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
-  const name=personLabel(selected),phone=selected==='X'?'15011223344':'—';
-  return `<section class="portrait-card"><header class="portrait-identity"><div class="portrait-avatar">${silhouette}</div><h1>${esc(name)}</h1></header><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div><div><dt>邮箱</dt><dd>—</dd></div></dl></section>`;
+  const name=personLabel(selected),phone=selected==='X'?'15011223344':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
+  return `<section class="portrait-card"><header class="portrait-identity"><div class="portrait-avatar">${silhouette}</div><h1>${esc(name)}</h1></header><div class="portrait-contact"><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div><div><dt>邮箱</dt><dd>${esc(customer?.email||'—')}</dd></div>${profileExpanded?`<div><dt>企微客户ID</dt><dd>${esc(customer?.externalId||'—')}</dd></div><div><dt>unionid</dt><dd>${esc(customer?.unionid||'—')}</dd></div>`:''}</dl><button class="link portrait-more" id="profile-more" aria-expanded="${profileExpanded}" onclick="profileExpanded=!profileExpanded;render()">${profileExpanded?'收起资料':'查看更多'}</button></div><section class="portrait-tags"><div class="portrait-tags-heading"><h2>致趣标签</h2><button class="link" id="profile-tags-edit" onclick="editProfileTags()">编辑</button>${tags.length>2?`<button class="link" id="profile-tags-expand" aria-expanded="${tagsExpanded}" onclick="tagsExpanded=!tagsExpanded;render()">${tagsExpanded?'收起':'展开'}</button>`:''}</div><div class="portrait-tag-list">${(tagsExpanded?tags:tags.slice(0,2)).map(tag=>`<span>${esc(tag)}</span>`).join('')||'<span class="no-tags">暂无标签</span>'}</div></section></section>`;
+}
+function editProfileTags(){
+  const customer=serverState?.people.find(p=>p.id===selected);if(!customer)return;
+  tagEditRevision=serverState.revision;
+  openSheet('编辑致趣标签',`<form onsubmit="event.preventDefault();saveProfileTags()"><label for="profile-tags-input">客户标签</label><textarea id="profile-tags-input" placeholder="每行一个标签">${esc(customer.tags.join('\n'))}</textarea><p>每行一个标签，最多12个，每个最多12个字。</p><p id="profile-tags-error" role="alert"></p><button class="primary wide" id="profile-tags-save">保存标签</button></form>`);
+}
+async function saveProfileTags(){
+  const button=document.getElementById('profile-tags-save');button.disabled=true;
+  const tags=document.getElementById('profile-tags-input').value.split(/\n|,|，/).map(tag=>tag.trim()).filter(Boolean);
+  if(await mobileAction({action:'profile-tags',person:selected,revision:tagEditRevision,tags})){closeSheet();toast('标签已保存。');}
+  else{document.getElementById('profile-tags-error').textContent=document.getElementById('toast').textContent;button.disabled=false;}
 }
 function associatedEntries(){
   if(!serverState)return [];
   const customer=serverState.people.find(p=>p.id===selected);
   return marketFor(selected).map(id=>{
     const account=serverState.accounts.find(a=>a.id===id);
-    return {customerId:id,company:account?.company||'',unionid:customer?.unionid||''};
+    const manual=serverState.relations.some(r=>r.person===selected&&r.account===id&&r.manual)||serverState.directory.records.some(r=>r.customerId===id&&r.unionid===customer?.unionid&&r.bindingStatus==='manual');
+    return {customerId:id,company:account?.company||'',unionid:customer?.unionid||'',bindingStatus:manual?'manual':'automatic'};
   });
 }
 function currentAccountUnionid(id){return associatedEntries().find(entry=>entry.customerId===id)?.unionid||'—';}
 function linkedEntryMarkup(entry){
   const a=entry.customerId;
-  return `<article class="linked-entry" data-linked-account="${esc(a)}"><div class="directory-heading"><strong>EC登录账号 ${esc(a)}</strong></div><div class="linked-codes">${directoryFields([['CustomerID',a],['公司名称',entry.company||'—']])}</div><div class="directory-actions"><button class="link" data-account-detail="${esc(a)}">查看资料</button></div></article>`;
+  return `<article class="linked-entry" data-linked-account="${esc(a)}"><div class="directory-heading"><strong>EC登录账号 ${esc(a)}</strong><span class="tag ${entry.bindingStatus}">${bindingLabels[entry.bindingStatus]}</span></div><div class="linked-codes">${directoryFields([['CustomerID',a],['公司名称',entry.company||'—']])}</div><div class="directory-actions"><button class="link" data-account-detail="${esc(a)}">查看资料</button></div></article>`;
 }
 function linkedEntriesMarkup(){
   const entries=associatedEntries();
