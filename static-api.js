@@ -3,7 +3,7 @@
   'use strict';
   const reportModel=window.ReportModel;
   const storageKey='sinodis.integrated-demo.v1';
-  let state;
+  let state,dirty=false;
   const snapshots=new Map();
   const legacyExamples={
   "companies": [
@@ -1054,38 +1054,67 @@ function action(b){const actor=b.actor;if(b.action==='link-lead'||b.action==='un
  else if(b.action==='task'){const existing=state.tasks.find(t=>t.snapshotId===b.snapshotId);if(existing)return {...view(),createdTask:existing};const snap=snapshots.get(b.snapshotId);if(!snap)fail('预览已失效，请重新生成',409);if(snap.revision!==state.revision)fail('关系或配置已更新，请重新生成名单',409);if(!Array.isArray(b.people)||!b.people.length)fail('请至少选择一位好友');const targets=[...new Set(b.people)];if(targets.some(id=>!snap.candidates.some(p=>p.person===id)))fail('名单包含预览之外的好友');const task={id:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase(),snapshotId:snap.id,name:text(b.name,80),message:text(b.message,1000),mode:snap.mode,time:new Date().toISOString(),targets:snap.candidates.filter(p=>targets.includes(p.person)).map(p=>reportModel.snapshotTarget(p,state)),reportVersion:1,snapshotAt:new Date().toISOString(),status:'模拟完成',codes:snap.codes};state.tasks.unshift(task);commit('创建演示群发任务',task.id,`${targets.length}位好友，仅模拟，不发送消息`,actor);return {...view(),createdTask:task}}
  else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
 
-  function loadState(){
+  // GitHub projects share one origin's small localStorage quota; keep this demo in its own database.
+  function storedState(mode,value){
+    return new Promise((resolve,reject)=>{
+      const error=()=>{const e=Error('浏览器未能读取或保存演示数据，请允许此网站存储后重试');e.status=503;reject(e);};
+      let open;
+      try{open=indexedDB.open('sinodis.integrated-demo',1);}catch{return error();}
+      open.onupgradeneeded=()=>open.result.createObjectStore('state');
+      open.onerror=error;open.onblocked=error;
+      open.onsuccess=()=>{
+        const db=open.result;
+        let tx,request;
+        try{tx=db.transaction('state',mode);const store=tx.objectStore('state');request=mode==='readonly'?store.get(storageKey):store.put(value,storageKey);}
+        catch{db.close();return error();}
+        tx.oncomplete=()=>{db.close();resolve(request.result);};
+        tx.onabort=()=>{db.close();error();};
+        tx.onerror=()=>{}; // The abort handler reports failed writes; never acknowledge an uncommitted action.
+      };
+    });
+  }
+  async function loadState(){
+    const stored=await storedState('readonly');
     let saved;
-    try{saved=localStorage.getItem(storageKey);}catch{fail('浏览器无法读取演示数据，请允许网站存储后重试',503);}
-    try{state=saved?JSON.parse(saved):initialState();}catch{fail('已保存的演示数据无法读取，请清除此网站的存储后重试',503);}
-    if(state.schema!==1||!state.reporting||!state.config)fail('演示数据版本不兼容，请清除此网站的存储后重试',503);
+    if(!stored){
+      try{saved=localStorage.getItem(storageKey);}catch{fail('浏览器无法读取演示数据，请允许网站存储后重试',503);}
+    }
+    try{state=stored||(saved?JSON.parse(saved):initialState());}catch{fail('已保存的演示数据无法读取，请联系维护人员恢复，原记录已保留',503);}
+    if(!state||state.schema!==1||!state.reporting||!state.config)fail('演示数据版本不兼容，请联系维护人员恢复，原记录已保留',503);
     let legacySaved=null;
     if(!state.directory?.legacyVersion){
       try{legacySaved=JSON.parse(localStorage.getItem('xinuo.sales-relation-demo.v1'));}catch{/* Invalid old data falls back to the original samples. */}
     }
-    if(prepareDirectory(legacySaved)||!saved){
-      try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{fail('未能保存更新后的演示数据，请检查浏览器存储空间后重试',503);}
-    }
+    dirty=prepareDirectory(legacySaved)||!stored;
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;
     state.audit.unshift({id:crypto.randomUUID(),time:new Date().toISOString(),actor:actor==='企微销售'?'企微销售':'后台管理员',action,target,reason:reason||''});
-    try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{fail('未能保存操作，请检查浏览器存储空间后重试',503);}
+    dirty=true;
   }
   function response(value,status=200){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8'}});}
-  function request(path,options){
+  async function request(path,options){
+    dirty=false;
+    let result,status=200;
     try{
-      loadState();
+      await loadState();
       const method=(options.method||'GET').toUpperCase();
-      if(path==='/api/state'&&method==='GET')return response(view());
+      if(path==='/api/state'&&method==='GET')result=view();
+      else{
       if(method!=='POST'||!['/api/actions','/api/preview'].includes(path))fail('不支持的请求',405);
       if(!new Headers(options.headers).get('content-type')?.startsWith('application/json'))fail('仅支持JSON请求',415);
       if(typeof options.body!=='string')fail('请求格式无效');
       if(new TextEncoder().encode(options.body).length>65536)fail('请求过大',413);
       let body;try{body=JSON.parse(options.body);}catch{fail('请求格式无效');}
       if(!body||typeof body!=='object'||Array.isArray(body))fail('请求格式无效');
-      return response(path==='/api/preview'?preview(body):action(body));
-    }catch(error){return response({error:error.status?error.message:'演示数据暂时不可用，请刷新后重试'},error.status||500);}
+      result=path==='/api/preview'?preview(body):action(body);
+      }
+    }catch(error){result={error:error.status?error.message:'演示数据暂时不可用，请刷新后重试'};status=error.status||500;}
+    if(dirty){
+      try{await storedState('readwrite',state);}
+      catch(error){return response({error:error.message},error.status||503);}
+    }
+    return response(result,status);
   }
   const nativeFetch=window.fetch.bind(window);
   window.fetch=function(input,options={}){
