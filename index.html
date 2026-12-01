@@ -8,7 +8,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#29495f;background:#edf2f5}.demo-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;border-bottom:1px solid #dce5eb;position:relative}.demo-brand{font-size:16px;font-weight:600;color:#203b50}.demo-brand span{font-size:12px;font-weight:400;color:#738895;margin-left:12px}.demo-tabs{display:flex;gap:8px;position:absolute;left:50%;transform:translateX(-50%);height:100%;align-items:stretch}.demo-tab{font:inherit;min-width:106px;padding:0 24px;border:0;border-bottom:3px solid transparent;background:none;color:#637c8d;cursor:pointer}.demo-tab[aria-selected=true]{color:#965400;border-bottom-color:#d78210;font-weight:600;background:#fffaf1}.demo-tab:hover{background:#f8f9fa}.demo-tab:focus-visible{outline:3px solid #5a99c2;outline-offset:-4px}.demo-content{height:calc(100dvh - 58px)}.demo-panel{height:100%;width:100%}.demo-panel[hidden]{display:none}.demo-panel iframe{display:block;width:100%;height:100%;border:0;background:#f4f7f9}@media(max-width:600px){.demo-header{padding:0 12px}.demo-brand{font-size:14px}.demo-brand span{display:none}.demo-tabs{position:static;transform:none;gap:0}.demo-tab{min-width:80px;padding:0 15px}}
 </style>
 <style>
-.flow-open{margin-left:auto;border:1px solid #dce5eb;background:white;border-radius:5px;padding:7px 12px;color:#4278a2;font:inherit;cursor:pointer}#flow-dialog{width:min(1100px,96vw);height:92dvh;max-height:92dvh;padding:0;border:1px solid #dce5eb;border-radius:10px;color:#29495f}#flow-dialog::backdrop{background:#203b5066}.flow-dialog-head{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #dce5eb}.flow-dialog-head button{font:inherit;background:white;border:0;color:#4278a2;padding:10px;cursor:pointer}#flow-dialog iframe{border:0;width:100%;height:calc(100% - 58px)}@media(max-width:600px){.demo-brand{display:none}.demo-tabs{margin-right:auto}.demo-tab{min-width:72px;padding:0 12px}.flow-open{font-size:12px;padding:7px 8px}}
+.demo-reset{margin-left:auto;border:1px solid #dce5eb;background:white;border-radius:5px;padding:7px 12px;color:#4278a2;font:inherit;cursor:pointer}#reset-dialog{width:min(420px,92vw);border:1px solid #dce5eb;border-radius:10px;padding:22px;color:#29495f}#reset-dialog::backdrop{background:#203b5066}#reset-dialog h2{font-size:18px;margin-top:0}#reset-dialog p{line-height:1.8}#reset-dialog .actions{display:flex;justify-content:flex-end;gap:12px}#reset-dialog button{font:inherit;border:1px solid #dce5eb;background:white;border-radius:5px;padding:8px 12px;cursor:pointer}#reset-dialog #reset-confirm{background:#d78210;border-color:#d78210;color:white}#reset-error{color:#ad4a3c;min-height:20px}@media(max-width:700px){.demo-header{padding:0 10px}.demo-brand{display:none}.demo-tabs{position:static;transform:none;margin-right:auto;gap:0}.demo-tab{min-width:60px;padding:0 10px;font-size:13px}.demo-reset{font-size:11px;padding:7px}}
 </style>
 </head>
 <body>
@@ -17,21 +17,27 @@
   <nav class="demo-tabs" role="tablist" aria-label="演示端切换">
     <button class="demo-tab" id="tab-mobile" type="button" role="tab" aria-selected="false" aria-controls="panel-mobile" tabindex="-1" data-tab="mobile">手机端</button>
     <button class="demo-tab" id="tab-admin" type="button" role="tab" aria-selected="true" aria-controls="panel-admin" data-tab="admin">后台</button>
+    <button class="demo-tab" id="tab-flow" type="button" role="tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-tab="flow">数据流转图</button>
   </nav>
-  <button class="flow-open" id="flow-open" type="button" onclick="openFlow()">数据流转图</button>
+  <button class="demo-reset" id="reset-open" type="button" onclick="document.getElementById('reset-dialog').showModal()">重置演示</button>
 </header>
 <main class="demo-content">
   <section class="demo-panel" id="panel-mobile" role="tabpanel" aria-labelledby="tab-mobile" hidden></section>
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
+  <section class="demo-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden></section>
 </main>
-<dialog id="flow-dialog" aria-labelledby="flow-dialog-title"><header class="flow-dialog-head"><strong id="flow-dialog-title">数据流转图</strong><button type="button" onclick="document.getElementById('flow-dialog').close()">关闭</button></header></dialog>
-<script>
-function openFlow(){const dialog=document.getElementById('flow-dialog');if(!dialog.querySelector('iframe')){const frame=document.createElement('iframe');frame.title='公司关联与群发数据流转图';frame.src='./flow.html';dialog.append(frame);}if(!dialog.open)dialog.showModal();}
-document.getElementById('flow-dialog').addEventListener('close',()=>{if(location.hash==='#flow')history.replaceState(null,'','#mobile');});
+<dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" onclick="resetAllDemo()">确认重置</button></div></dialog>
+<script src="./report-model.js"></script><script src="./static-api.js"></script><script>
+function openFlow(){selectTab('flow');}
+async function resetAllDemo(){
+  const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
+  try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
+  catch(error){document.getElementById('reset-error').textContent=error.message;}
+  finally{button.disabled=false;}
+}
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function showTab(name){
-  if(name==='flow')openFlow();
-  const active=['mobile','wecom','flow'].includes(name)?'mobile':'admin';
+  const active=name==='flow'?'flow':['mobile','wecom'].includes(name)?'mobile':'admin';
   for(const button of tabs){
     const selected=button.dataset.tab===active;
     button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
@@ -40,24 +46,26 @@ function showTab(name){
   const panel=document.getElementById('panel-'+active);
   let frame=panel.querySelector('iframe');
   if(!frame){
-    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=active==='mobile'?'手机端客户360':'后台群发数据看板';
+    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户360',admin:'营销后台',flow:'数据流转图'})[active];
     const target=new URL('./'+active+'.html',location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
       if(query.get('settings')==='1')target.searchParams.set('settings','1');
     }
-    frame.src=target.pathname+target.search;panel.append(frame);
-  }else{frame.contentWindow.dispatchEvent(new Event('focus'));}
-  document.title=active==='mobile'?'西诺 Demo · 手机端':'西诺 Demo · 后台';
+    if(name==='relations')target.hash='relations';
+    frame.src=target.pathname+target.search+target.hash;panel.append(frame);
+  }else{if(name==='relations')frame.contentWindow.location.hash='relations';frame.contentWindow.dispatchEvent(new Event('focus'));}
+  document.title='西诺 Demo · '+({mobile:'手机端',admin:'后台',flow:'数据流转图'})[active];
 }
 function selectTab(name){if(location.hash!=='#'+name)location.hash=name;showTab(name);}
 tabs.forEach((button,index)=>{
   button.addEventListener('click',()=>selectTab(button.dataset.tab));
   button.addEventListener('keydown',event=>{
     let next;
-    if(event.key==='ArrowRight'||event.key==='ArrowLeft')next=1-index;
+    if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+    else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;
     else if(event.key==='Home')next=0;
-    else if(event.key==='End')next=1;
+    else if(event.key==='End')next=tabs.length-1;
     else return;
     event.preventDefault();selectTab(tabs[next].dataset.tab);tabs[next].focus();
   });
