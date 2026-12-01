@@ -1027,18 +1027,29 @@ function syncLeadPeople(leadId){
 function prepareLoginBindings(){
   let changed=false;
   for(const record of state.directory.records){
-    if(record.bindingStatus!==undefined)continue;
     const user=state.directory.users.find(u=>u.id===record.id);
-    const automatic=record.leadId&&state.events.some(e=>e.account===user?.customerId&&state.people.find(p=>p.id===e.person)?.unionid===user?.unionid);
-    record.bindingStatus=record.leadId?(automatic?'automatic':'manual'):'pending';
-    record.salesUserId=record.leadId?demoSalesUser.userId:null;
-    record.salesUserName=record.leadId?demoSalesUser.userName:null;
-    record.bindingVersion=1;record.bindingUpdatedAt=record.modifiedAt||null;changed=true;
+    if(record.bindingStatus===undefined){
+      const automatic=record.leadId&&state.events.some(e=>e.account===user?.customerId&&state.people.find(p=>p.id===e.person)?.unionid===user?.unionid);
+      record.bindingStatus=record.leadId?(automatic?'automatic':'manual'):'pending';
+      record.salesUserId=record.leadId?demoSalesUser.userId:null;
+      record.salesUserName=record.leadId?demoSalesUser.userName:null;
+      record.bindingVersion=1;record.bindingUpdatedAt=record.modifiedAt||null;changed=true;
+    }
+    // Migrate the association identifier once; retain source person identities and prior unbinds.
+    if(record.unionid===undefined){record.unionid=record.bindingStatus==='pending'?'':user?.unionid||'';changed=true;}
+    const normalized=String(record.unionid||'').trim();
+    if(normalized!==record.unionid){record.unionid=normalized;changed=true;}
+    const status=normalized?(record.bindingStatus==='manual'?'manual':'automatic'):'pending';
+    if(record.bindingStatus!==status){record.bindingStatus=status;if(status==='pending'){record.salesUserId=null;record.salesUserName=null;}record.bindingVersion++;changed=true;}
   }
   if(changed)state.revision++;
   return changed;
 }
-function setLoginBinding(record,status){
+function setLoginBinding(record,status,unionid){
+  const user=state.directory.users.find(u=>u.id===record.id);
+  const associationId=status==='pending'?'':String(unionid||record.unionid||user?.unionid||'').trim();
+  if(status!=='pending'&&!associationId)fail('当前客户缺少 unionid，无法关联');
+  record.unionid=associationId;
   record.bindingStatus=status;
   record.salesUserId=status==='pending'?null:demoSalesUser.userId;
   record.salesUserName=status==='pending'?null:demoSalesUser.userName;
@@ -1063,16 +1074,16 @@ function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='u
   if(!record)fail('登录历史记录不存在',404);
   if(b.bindingVersion!==record.bindingVersion)fail('绑定状态已更新，请刷新后重试',409);
   if(b.action==='bind-login'){
-    const binding=b.binding;
-    if(!binding||Object.keys(binding).length!==3||binding.bindingStatus!=='manual'||binding.salesUserId!==demoSalesUser.userId||binding.salesUserName!==demoSalesUser.userName)fail('请使用当前企微销售身份关联，提交内容仅限绑定状态、销售用户ID及名称');
-    if(record.bindingStatus!=='pending')return view();
-    setLoginBinding(record,'manual');
+    const binding=b.binding,customer=person(b.person);
+    if(!binding||Object.keys(binding).length!==4||binding.bindingStatus!=='manual'||binding.salesUserId!==demoSalesUser.userId||binding.salesUserName!==demoSalesUser.userName||!customer.unionid||binding.unionid!==customer.unionid)fail('请使用当前客户的 unionid 和企微销售身份关联');
+    if(String(record.unionid||'').trim())fail('该记录已有 unionid，请刷新后查看，不能重复关联',409);
+    setLoginBinding(record,'manual',customer.unionid);
   }else{
     if(actor==='企微销售')fail('请在后台解除绑定',403);
-    if(record.bindingStatus==='pending')return view();
+    if(!String(record.unionid||'').trim())return view();
     setLoginBinding(record,'pending');
   }
-  commit(b.action==='bind-login'?'关联尊享购登录记录':'解绑尊享购登录记录',record.id,'更新绑定状态及企微销售用户ID、名称',actor);
+  commit(b.action==='bind-login'?'关联尊享购登录记录':'解绑尊享购登录记录',record.id,'更新 unionid、绑定状态及企微销售用户ID、名称',actor);
 }else if(b.action==='link-lead'||b.action==='unlink-lead'){
   const user=state.directory.users.find(u=>u.id===b.id),record=state.directory.records.find(r=>r.id===b.id);
   if(!user||!record)fail('对应关系不存在',404);
