@@ -10,11 +10,7 @@ const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
   const name=personLabel(selected),phone=selected==='X'?'15011223344':'—';
-  return `<section class="portrait-card"><header class="portrait-identity"><div class="portrait-avatar">${silhouette}</div><div><h1>${esc(name)} <span>@微信</span></h1><p>${esc(name)}</p></div></header><div class="portrait-summary"><div class="portrait-section-heading"><h2>概要信息</h2><button class="link" onclick="openPortraitInfo()">查看更多</button></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div><div><dt>邮箱</dt><dd>—</dd></div><div><dt>最近添加活码名称</dt><dd>—</dd></div></dl><div class="portrait-labels"><div><span>致趣标签</span><div class="portrait-chips"><span>系统管理员</span><span>签约客户</span><span>B2B课程</span></div></div><div><span>企微标签</span><div class="portrait-chips"><span>重点客户</span></div></div><div><span>致趣分组</span><div class="portrait-chips"><span>峰会短信</span><span>AI清洗</span><span>出海问卷</span></div></div></div><div class="portrait-members"><span>添加成员</span><span class="member-avatar">销</span><span class="member-avatar member-secondary">客</span></div></div></section>`;
-}
-function openPortraitInfo(){
-  const person=serverState?.people.find(p=>p.id===selected);
-  openSheet('概要信息',`<div class="directory-details">${directoryFields([['用户名称',personLabel(selected)],['手机号码',selected==='X'?'15011223344':'—'],['邮箱','—'],['UnionID',person?.unionid||'—'],['企微用户ID',person?.externalId||'—']])}</div><button class="primary wide" onclick="closeSheet()">关闭</button>`);
+  return `<section class="portrait-card"><header class="portrait-identity"><div class="portrait-avatar">${silhouette}</div><div><h1>${esc(name)} <span>@微信</span></h1><p>${esc(name)}</p></div></header><div class="portrait-summary"><div class="portrait-section-heading"><h2>概要信息</h2></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div><div><dt>邮箱</dt><dd>—</dd></div></dl></div></section>`;
 }
 function associatedEntries(){
   if(!serverState)return [];
