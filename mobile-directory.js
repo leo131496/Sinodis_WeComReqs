@@ -20,7 +20,7 @@ function profileDirectory(){
     return `<article class="directory-record" data-relation="${esc(record.id)}"><div class="directory-heading"><strong>${esc(company?.name||'待核对公司')}</strong><span class="tag ${record.leadId?'':'manual'}">${record.leadId?'已关联':'未关联'}</span></div>${directoryFields([['Customer ID',record.customerId],['关联线索',record.leadId]])}<div class="directory-actions">${leadAction(user,false,record.leadId?'查看关系':'重新关联')}${record.leadId?leadAction(user,true):''}</div></article>`;
   });
   const ids=new Set(users.map(u=>directoryRecord(u.id)?.leadId).filter(Boolean));
-  const leads=ReportModel.linkedLeads(serverState.reporting).filter(l=>ids.has(l.id)).map(lead=>`<article class="directory-record" data-linked-lead="${esc(lead.id)}"><div class="directory-heading"><strong>${esc(lead.name)}</strong><span class="tag">已关联</span></div>${directoryFields([['手机号码',lead.phone],['公司名称',lead.company],['Customer ID',lead.customerId],['Customer Code',lead.customerCode]])}</article>`);
+  const leads=ReportModel.linkedLeads(serverState.reporting).filter(l=>ids.has(l.id)&&l.unionid===person.unionid).map(lead=>`<article class="directory-record" data-linked-lead="${esc(lead.id)}"><div class="directory-heading"><strong>${esc(lead.name)}</strong><span class="tag">已关联</span></div>${directoryFields([['手机号码',lead.phone],['公司名称',lead.company],['Customer ID',lead.customerId],['Customer Code',lead.customerCode||'待补充']])}</article>`);
   return directoryCard('relations','↔','对应关系',relations,'暂无对应关系，可通过公司查询查找人员。')+directoryCard('linked-leads','▤','关联线索',leads,'暂无关联线索，可在公司查询中选择人员并关联。');
 }
 renderHome=function(){
@@ -28,7 +28,7 @@ renderHome=function(){
 };
 
 function companyPageMarkup(){
-  return `${profileTabs('company')}<header class="detail-hero"><h1>公司查询</h1><p>查询公司人员，关联所选人员的市场线索。</p></header><form id="company-form" class="company-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="例如：烘焙、餐饮" value="${esc(companyQuery)}" oninput="companyQuery=this.value;document.getElementById('company-results').innerHTML='';document.getElementById('company-submit').disabled=!this.value.trim()"><button id="company-submit" class="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+  return `${profileTabs('company')}<header class="detail-hero"><h1>公司查询</h1><p>查询公司人员，关联所选人员的市场线索。</p></header><form id="company-form" class="company-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="例如：西诺、北京、烘焙" value="${esc(companyQuery)}" oninput="companyQuery=this.value;document.getElementById('company-results').innerHTML='';document.getElementById('company-submit').disabled=!this.value.trim()"><button id="company-submit" class="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
 }
 function renderCompanyResults(){
   const el=document.getElementById('company-results');if(!el)return;

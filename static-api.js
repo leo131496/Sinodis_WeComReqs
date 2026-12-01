@@ -5,14 +5,966 @@
   const storageKey='sinodis.integrated-demo.v1';
   let state;
   const snapshots=new Map();
-  const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天线上下单百分比'],['frequency','近90天Frequency'],['categories','近90天购买产品一级类目数'],['brands','近90天购买品牌数'],['quantity','近90天平均件数'],['amount','近90天购买总金额'],['average','近90天购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分'],['expiringCoupons','30天内到期优惠券'],['coupons','当前可用优惠券']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
+  const legacyExamples={
+  "companies": [
+    {
+      "id": "co-xinuo",
+      "name": "西诺迪斯食品（上海）有限公司"
+    },
+    {
+      "id": "co-zhiqu",
+      "name": "北京致趣科技有限公司"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "ct-1001",
+      "relationId": "REL-0101",
+      "name": "周亦宁",
+      "customerId": "41081",
+      "phone": "138****2406",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7101",
+      "unionId": "union_demo_c101"
+    },
+    {
+      "id": "ct-1002",
+      "relationId": "REL-0102",
+      "name": "林书瑶",
+      "customerId": "41082",
+      "phone": "139****4812",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7102",
+      "unionId": "union_demo_c102",
+      "initialLeadId": "LD-5202"
+    },
+    {
+      "id": "ct-1003",
+      "relationId": "REL-0103",
+      "name": "陈子恒",
+      "customerId": "41083",
+      "phone": "137****8930",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7103",
+      "unionId": "union_demo_c103"
+    },
+    {
+      "id": "ct-1004",
+      "relationId": "REL-0104",
+      "name": "许安然",
+      "customerId": "41084",
+      "phone": "136****5168",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7104",
+      "unionId": "union_demo_c104"
+    },
+    {
+      "id": "ct-1005",
+      "relationId": "REL-0105",
+      "name": "程雨薇",
+      "customerId": null,
+      "phone": "158****7309",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7105",
+      "unionId": "union_demo_c105"
+    },
+    {
+      "id": "ct-1006",
+      "relationId": "REL-0106",
+      "name": "宋远",
+      "customerId": "41086",
+      "phone": "152****6023",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7106",
+      "unionId": "union_demo_c106",
+      "simulateWriteFailure": true
+    },
+    {
+      "id": "ct-1007",
+      "relationId": "REL-0107",
+      "name": "高思远",
+      "customerId": "41082",
+      "phone": "135****0781",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7102",
+      "unionId": "union_demo_j107",
+      "initialLeadId": "LD-5202"
+    },
+    {
+      "id": "ct-1008",
+      "relationId": "REL-0108",
+      "name": "何知夏",
+      "customerId": "41088",
+      "phone": "150****2105",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7108",
+      "unionId": "union_demo_j108"
+    },
+    {
+      "id": "ct-1009",
+      "relationId": "REL-0109",
+      "name": "叶青禾",
+      "customerId": "041089",
+      "phone": "188****3760",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7109",
+      "unionId": "union_demo_q109"
+    },
+    {
+      "id": "ct-1010",
+      "relationId": "REL-0110",
+      "name": "沈嘉言",
+      "customerId": "42010",
+      "phone": "136****2010",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7110",
+      "unionId": "union_demo_x110",
+      "leadId": "LD-5310",
+      "initialLeadId": "LD-5310"
+    },
+    {
+      "id": "ct-1011",
+      "relationId": "REL-0111",
+      "name": "赵以宁",
+      "customerId": "42011",
+      "phone": "150****2011",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7111",
+      "unionId": "union_demo_x111",
+      "leadId": "LD-5311",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1012",
+      "relationId": "REL-0112",
+      "name": "田雨桐",
+      "customerId": "42012",
+      "phone": "155****2012",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7112",
+      "unionId": "union_demo_x112",
+      "leadId": "LD-5312",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1013",
+      "relationId": "REL-0113",
+      "name": "唐思齐",
+      "customerId": "42013",
+      "phone": "177****2013",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7113",
+      "unionId": "union_demo_x113",
+      "leadId": "LD-5313",
+      "initialLeadId": "LD-5313"
+    },
+    {
+      "id": "ct-1014",
+      "relationId": "REL-0114",
+      "name": "蒋清越",
+      "customerId": "42014",
+      "phone": "186****2014",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7114",
+      "unionId": "union_demo_x114",
+      "leadId": "LD-5314",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1015",
+      "relationId": "REL-0115",
+      "name": "韩星河",
+      "customerId": "42015",
+      "phone": "199****2015",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7115",
+      "unionId": "union_demo_x115",
+      "leadId": "LD-5315",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1016",
+      "relationId": "REL-0116",
+      "name": "邵知远",
+      "customerId": "42016",
+      "phone": "130****2016",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7116",
+      "unionId": "union_demo_x116",
+      "leadId": "LD-5316",
+      "initialLeadId": "LD-5316"
+    },
+    {
+      "id": "ct-1017",
+      "relationId": "REL-0117",
+      "name": "罗悦然",
+      "customerId": "42017",
+      "phone": "133****2017",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7117",
+      "unionId": "union_demo_x117",
+      "leadId": "LD-5317",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1018",
+      "relationId": "REL-0118",
+      "name": "苏向晚",
+      "customerId": "42018",
+      "phone": "136****2018",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7118",
+      "unionId": "union_demo_x118",
+      "leadId": "LD-5318",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1019",
+      "relationId": "REL-0119",
+      "name": "林言舟",
+      "customerId": "42019",
+      "phone": "150****2019",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7119",
+      "unionId": "union_demo_x119",
+      "leadId": "LD-5319",
+      "initialLeadId": "LD-5319"
+    },
+    {
+      "id": "ct-1020",
+      "relationId": "REL-0120",
+      "name": "傅佳音",
+      "customerId": "42020",
+      "phone": "155****2020",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7120",
+      "unionId": "union_demo_x120",
+      "leadId": "LD-5320",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1021",
+      "relationId": "REL-0121",
+      "name": "姚晨曦",
+      "customerId": "42021",
+      "phone": "177****2021",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7121",
+      "unionId": "union_demo_x121",
+      "leadId": "LD-5321",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1022",
+      "relationId": "REL-0122",
+      "name": "潘景行",
+      "customerId": "42022",
+      "phone": "186****2022",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7122",
+      "unionId": "union_demo_x122",
+      "leadId": "LD-5322",
+      "initialLeadId": "LD-5322"
+    },
+    {
+      "id": "ct-1023",
+      "relationId": "REL-0123",
+      "name": "程云舒",
+      "customerId": "42023",
+      "phone": "199****2023",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7123",
+      "unionId": "union_demo_x123",
+      "leadId": "LD-5323",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1024",
+      "relationId": "REL-0124",
+      "name": "顾清扬",
+      "customerId": "42024",
+      "phone": "130****2024",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7124",
+      "unionId": "union_demo_x124",
+      "leadId": "LD-5324",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1025",
+      "relationId": "REL-0125",
+      "name": "彭之航",
+      "customerId": "42025",
+      "phone": "133****2025",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7125",
+      "unionId": "union_demo_x125",
+      "leadId": "LD-5325",
+      "initialLeadId": "LD-5325"
+    },
+    {
+      "id": "ct-1026",
+      "relationId": "REL-0126",
+      "name": "魏嘉树",
+      "customerId": "42026",
+      "phone": "136****2026",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7126",
+      "unionId": "union_demo_x126",
+      "leadId": "LD-5326",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1027",
+      "relationId": "REL-0127",
+      "name": "冯雪晴",
+      "customerId": "42027",
+      "phone": "150****2027",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7127",
+      "unionId": "union_demo_x127",
+      "leadId": "LD-5327",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1028",
+      "relationId": "REL-0128",
+      "name": "谢明哲",
+      "customerId": "42028",
+      "phone": "155****2028",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7128",
+      "unionId": "union_demo_x128",
+      "leadId": "LD-5328",
+      "initialLeadId": "LD-5328"
+    },
+    {
+      "id": "ct-1029",
+      "relationId": "REL-0129",
+      "name": "乔可欣",
+      "customerId": "42029",
+      "phone": "177****2029",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7129",
+      "unionId": "union_demo_x129",
+      "leadId": "LD-5329",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1030",
+      "relationId": "REL-0130",
+      "name": "贺子谦",
+      "customerId": "42030",
+      "phone": "186****2030",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7130",
+      "unionId": "union_demo_x130",
+      "leadId": "LD-5330",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1031",
+      "relationId": "REL-0131",
+      "name": "陆听澜",
+      "customerId": "42031",
+      "phone": "199****2031",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7131",
+      "unionId": "union_demo_x131",
+      "leadId": "LD-5331",
+      "initialLeadId": "LD-5331"
+    },
+    {
+      "id": "ct-1032",
+      "relationId": "REL-0132",
+      "name": "杜若安",
+      "customerId": "42032",
+      "phone": "130****2032",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7132",
+      "unionId": "union_demo_x132",
+      "leadId": "LD-5332",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1033",
+      "relationId": "REL-0133",
+      "name": "邓语乔",
+      "customerId": "42033",
+      "phone": "133****2033",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7133",
+      "unionId": "union_demo_x133",
+      "leadId": "LD-5333",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1034",
+      "relationId": "REL-0134",
+      "name": "蒋书宁",
+      "customerId": "42034",
+      "phone": "136****2034",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7134",
+      "unionId": "union_demo_z134",
+      "leadId": "LD-5334",
+      "initialLeadId": "LD-5334"
+    },
+    {
+      "id": "ct-1035",
+      "relationId": "REL-0135",
+      "name": "谭一诺",
+      "customerId": "42035",
+      "phone": "150****2035",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7135",
+      "unionId": "union_demo_z135",
+      "leadId": "LD-5335",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1036",
+      "relationId": "REL-0136",
+      "name": "许景初",
+      "customerId": "42036",
+      "phone": "155****2036",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7136",
+      "unionId": "union_demo_z136",
+      "leadId": "LD-5336",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1037",
+      "relationId": "REL-0137",
+      "name": "丁月白",
+      "customerId": "42037",
+      "phone": "177****2037",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7137",
+      "unionId": "union_demo_z137",
+      "leadId": "LD-5337",
+      "initialLeadId": "LD-5337"
+    },
+    {
+      "id": "ct-1038",
+      "relationId": "REL-0138",
+      "name": "陶然",
+      "customerId": "42038",
+      "phone": "186****2038",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7138",
+      "unionId": "union_demo_z138",
+      "leadId": "LD-5338",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1039",
+      "relationId": "REL-0139",
+      "name": "邱景明",
+      "customerId": "42039",
+      "phone": "199****2039",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7139",
+      "unionId": "union_demo_z139",
+      "leadId": "LD-5339",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1040",
+      "relationId": "REL-0140",
+      "name": "宋南栀",
+      "customerId": "42040",
+      "phone": "130****2040",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7140",
+      "unionId": "union_demo_z140",
+      "leadId": "LD-5340",
+      "initialLeadId": "LD-5340"
+    },
+    {
+      "id": "ct-1041",
+      "relationId": "REL-0141",
+      "name": "陈嘉禾",
+      "customerId": "42041",
+      "phone": "133****2041",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7141",
+      "unionId": "union_demo_z141",
+      "leadId": "LD-5341",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1042",
+      "relationId": "REL-0142",
+      "name": "蔡子墨",
+      "customerId": "42042",
+      "phone": "136****2042",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7142",
+      "unionId": "union_demo_z142",
+      "leadId": "LD-5342",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1043",
+      "relationId": "REL-0143",
+      "name": "余星晴",
+      "customerId": "42043",
+      "phone": "150****2043",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7143",
+      "unionId": "union_demo_z143",
+      "leadId": "LD-5343",
+      "initialLeadId": "LD-5343"
+    },
+    {
+      "id": "ct-1044",
+      "relationId": "REL-0144",
+      "name": "卢言初",
+      "customerId": "42044",
+      "phone": "155****2044",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7144",
+      "unionId": "union_demo_z144",
+      "leadId": "LD-5344",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1045",
+      "relationId": "REL-0145",
+      "name": "顾亦凡",
+      "customerId": "42045",
+      "phone": "177****2045",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7145",
+      "unionId": "union_demo_z145",
+      "leadId": "LD-5345",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1046",
+      "relationId": "REL-0146",
+      "name": "孟语桐",
+      "customerId": "42046",
+      "phone": "186****2046",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7146",
+      "unionId": "union_demo_z146",
+      "leadId": "LD-5346",
+      "initialLeadId": "LD-5346"
+    },
+    {
+      "id": "ct-1047",
+      "relationId": "REL-0147",
+      "name": "唐乐川",
+      "customerId": "42047",
+      "phone": "199****2047",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7147",
+      "unionId": "union_demo_z147",
+      "leadId": "LD-5347",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1048",
+      "relationId": "REL-0148",
+      "name": "谢思成",
+      "customerId": "42048",
+      "phone": "130****2048",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7148",
+      "unionId": "union_demo_z148",
+      "leadId": "LD-5348",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1049",
+      "relationId": "REL-0149",
+      "name": "江予希",
+      "customerId": "42049",
+      "phone": "133****2049",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7149",
+      "unionId": "union_demo_z149",
+      "leadId": "LD-5349",
+      "initialLeadId": "LD-5349"
+    },
+    {
+      "id": "ct-1050",
+      "relationId": "REL-0150",
+      "name": "胡子越",
+      "customerId": "42050",
+      "phone": "136****2050",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7150",
+      "unionId": "union_demo_z150",
+      "leadId": "LD-5350",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1051",
+      "relationId": "REL-0151",
+      "name": "周明悦",
+      "customerId": "42051",
+      "phone": "150****2051",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7151",
+      "unionId": "union_demo_z151",
+      "leadId": "LD-5351",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1052",
+      "relationId": "REL-0152",
+      "name": "樊锦书",
+      "customerId": "42052",
+      "phone": "155****2052",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7152",
+      "unionId": "union_demo_z152",
+      "leadId": "LD-5352",
+      "initialLeadId": "LD-5352"
+    },
+    {
+      "id": "ct-1053",
+      "relationId": "REL-0153",
+      "name": "秦向南",
+      "customerId": "42053",
+      "phone": "177****2053",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7153",
+      "unionId": "union_demo_z153",
+      "leadId": "LD-5353",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1054",
+      "relationId": "REL-0154",
+      "name": "谷小满",
+      "customerId": "42054",
+      "phone": "186****2054",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7154",
+      "unionId": "union_demo_z154",
+      "leadId": "LD-5354",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1055",
+      "relationId": "REL-0155",
+      "name": "白清欢",
+      "customerId": "42055",
+      "phone": "199****2055",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7155",
+      "unionId": "union_demo_z155",
+      "leadId": "LD-5355",
+      "initialLeadId": "LD-5355"
+    },
+    {
+      "id": "ct-1056",
+      "relationId": "REL-0156",
+      "name": "易松远",
+      "customerId": "42056",
+      "phone": "130****2056",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7156",
+      "unionId": "union_demo_z156",
+      "leadId": "LD-5356",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1057",
+      "relationId": "REL-0157",
+      "name": "袁景宁",
+      "customerId": "42057",
+      "phone": "133****2057",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7157",
+      "unionId": "union_demo_z157",
+      "leadId": "LD-5357",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1058",
+      "relationId": "REL-0158",
+      "name": "夏星屿",
+      "customerId": "42058",
+      "phone": "136****2058",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7158",
+      "unionId": "union_demo_z158",
+      "leadId": "LD-5358",
+      "initialLeadId": "LD-5358"
+    },
+    {
+      "id": "ct-1059",
+      "relationId": "REL-0159",
+      "name": "钟思涵",
+      "customerId": "42059",
+      "phone": "150****2059",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7159",
+      "unionId": "union_demo_z159",
+      "leadId": "LD-5359",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1060",
+      "relationId": "REL-0160",
+      "name": "梁言溪",
+      "customerId": "42060",
+      "phone": "155****2060",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7160",
+      "unionId": "union_demo_z160",
+      "leadId": "LD-5360",
+      "initialLeadId": null
+    }
+  ],
+  "leads": [
+    {
+      "id": "LD-5201",
+      "customerId": "41081"
+    },
+    {
+      "id": "LD-5202",
+      "customerId": "41082"
+    },
+    {
+      "id": "LD-5204",
+      "customerId": "41084"
+    },
+    {
+      "id": "LD-5205",
+      "customerId": "41084"
+    },
+    {
+      "id": "LD-5206",
+      "customerId": "41086"
+    },
+    {
+      "id": "LD-5208",
+      "customerId": "41088"
+    },
+    {
+      "id": "LD-5209",
+      "customerId": "041089"
+    },
+    {
+      "id": "LD-5310",
+      "customerId": "42010"
+    },
+    {
+      "id": "LD-5311",
+      "customerId": "42011"
+    },
+    {
+      "id": "LD-5312",
+      "customerId": "42012"
+    },
+    {
+      "id": "LD-5313",
+      "customerId": "42013"
+    },
+    {
+      "id": "LD-5314",
+      "customerId": "42014"
+    },
+    {
+      "id": "LD-5315",
+      "customerId": "42015"
+    },
+    {
+      "id": "LD-5316",
+      "customerId": "42016"
+    },
+    {
+      "id": "LD-5317",
+      "customerId": "42017"
+    },
+    {
+      "id": "LD-5318",
+      "customerId": "42018"
+    },
+    {
+      "id": "LD-5319",
+      "customerId": "42019"
+    },
+    {
+      "id": "LD-5320",
+      "customerId": "42020"
+    },
+    {
+      "id": "LD-5321",
+      "customerId": "42021"
+    },
+    {
+      "id": "LD-5322",
+      "customerId": "42022"
+    },
+    {
+      "id": "LD-5323",
+      "customerId": "42023"
+    },
+    {
+      "id": "LD-5324",
+      "customerId": "42024"
+    },
+    {
+      "id": "LD-5325",
+      "customerId": "42025"
+    },
+    {
+      "id": "LD-5326",
+      "customerId": "42026"
+    },
+    {
+      "id": "LD-5327",
+      "customerId": "42027"
+    },
+    {
+      "id": "LD-5328",
+      "customerId": "42028"
+    },
+    {
+      "id": "LD-5329",
+      "customerId": "42029"
+    },
+    {
+      "id": "LD-5330",
+      "customerId": "42030"
+    },
+    {
+      "id": "LD-5331",
+      "customerId": "42031"
+    },
+    {
+      "id": "LD-5332",
+      "customerId": "42032"
+    },
+    {
+      "id": "LD-5333",
+      "customerId": "42033"
+    },
+    {
+      "id": "LD-5334",
+      "customerId": "42034"
+    },
+    {
+      "id": "LD-5335",
+      "customerId": "42035"
+    },
+    {
+      "id": "LD-5336",
+      "customerId": "42036"
+    },
+    {
+      "id": "LD-5337",
+      "customerId": "42037"
+    },
+    {
+      "id": "LD-5338",
+      "customerId": "42038"
+    },
+    {
+      "id": "LD-5339",
+      "customerId": "42039"
+    },
+    {
+      "id": "LD-5340",
+      "customerId": "42040"
+    },
+    {
+      "id": "LD-5341",
+      "customerId": "42041"
+    },
+    {
+      "id": "LD-5342",
+      "customerId": "42042"
+    },
+    {
+      "id": "LD-5343",
+      "customerId": "42043"
+    },
+    {
+      "id": "LD-5344",
+      "customerId": "42044"
+    },
+    {
+      "id": "LD-5345",
+      "customerId": "42045"
+    },
+    {
+      "id": "LD-5346",
+      "customerId": "42046"
+    },
+    {
+      "id": "LD-5347",
+      "customerId": "42047"
+    },
+    {
+      "id": "LD-5348",
+      "customerId": "42048"
+    },
+    {
+      "id": "LD-5349",
+      "customerId": "42049"
+    },
+    {
+      "id": "LD-5350",
+      "customerId": "42050"
+    },
+    {
+      "id": "LD-5351",
+      "customerId": "42051"
+    },
+    {
+      "id": "LD-5352",
+      "customerId": "42052"
+    },
+    {
+      "id": "LD-5353",
+      "customerId": "42053"
+    },
+    {
+      "id": "LD-5354",
+      "customerId": "42054"
+    },
+    {
+      "id": "LD-5355",
+      "customerId": "42055"
+    },
+    {
+      "id": "LD-5356",
+      "customerId": "42056"
+    },
+    {
+      "id": "LD-5357",
+      "customerId": "42057"
+    },
+    {
+      "id": "LD-5358",
+      "customerId": "42058"
+    },
+    {
+      "id": "LD-5359",
+      "customerId": "42059"
+    },
+    {
+      "id": "LD-5360",
+      "customerId": "42060"
+    }
+  ]
+}
+;
+const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天线上下单百分比'],['frequency','近90天Frequency'],['categories','近90天购买产品一级类目数'],['brands','近90天购买品牌数'],['quantity','近90天平均件数'],['amount','近90天购买总金额'],['average','近90天购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分'],['expiringCoupons','30天内到期优惠券'],['coupons','当前可用优惠券']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
 function initialState(){return {schema:1,revision:1,reporting:reportModel.demoData(),accounts:[{id:'A',code:'CODE_A',company:'示例烘焙公司 A',amount:'8,890',status:'Assigned',coupons:'1',days:'45',frequency:'2'},{id:'B',code:'CODE_B',company:'示例餐饮公司 B',amount:'12,600',status:'Qualified',coupons:'2',days:'12',frequency:'4'}],people:['X','Y','Z'].map(id=>({id,name:id+' 好友',unionid:'ui-'+id,externalId:'wm-'+id,reachable:true,sender:'销售示例'})),events:[['X','A'],['Y','A'],['Z','A'],['Z','B']].map(([person,account],i)=>({id:'LOG-'+String(i+1).padStart(4,'0'),person,account,time:`2026-11-20T01:${String(i*10).padStart(2,'0')}:00.000Z`,source:'小程序'})),bindings:[],blocked:[],config:{phase:'long',objectName:'EC账号登录记录',customerIdIdentity:false,cards:{market:true,manual:true,history:true,sf:true},fields:fieldDefinitions.map(f=>f.key)},tasks:[],audit:[]}}
 
-function prepareDirectory(){
-  if(state.directory){
-    for(const user of state.directory.users)if(!user.companyId)user.companyId=state.reporting.companies.find(c=>c.customerIds.includes(user.customerId))?.id;
-    return;
-  }
+function prepareDirectory(legacySaved=null){
+  let changed=false;
+  if(!state.directory){
   const users=[],records=[];
   for(const lead of state.reporting.leads){
     const contact=state.reporting.contacts.find(p=>p.unionid&&p.unionid===lead.unionid);
@@ -23,6 +975,37 @@ function prepareDirectory(){
     records.push({id,customerId:lead.customerId,leadId:lead.id,modifiedAt:state.reporting.syncedAt,version:1});
   }
   state.directory={users,records};
+  changed=true;
+  }
+  for(const user of state.directory.users)if(!user.companyId){user.companyId=state.reporting.companies.find(c=>c.customerIds.includes(user.customerId))?.id;changed=true;}
+  if(state.directory.legacyVersion===1)return changed;
+  // Preserve saved task ledgers and user edits; append the original samples only once.
+  for(const company of legacyExamples.companies)if(!state.reporting.companies.some(c=>c.id===company.id)){
+    state.reporting.companies.push({...company,code:'',customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
+  }
+  for(const lead of legacyExamples.leads)if(!state.reporting.leads.some(l=>l.id===lead.id))state.reporting.leads.push({...lead});
+  for(const contact of legacyExamples.contacts){
+    if(!state.reporting.contacts.some(p=>p.id===contact.id))state.reporting.contacts.push({id:contact.id,name:contact.name,phone:contact.phone,unionid:contact.unionId,companyId:contact.companyId,corpId:'demo-corp'});
+    if(!state.directory.users.some(u=>u.id===contact.relationId))state.directory.users.push({id:contact.relationId,contactId:contact.id,name:contact.name,phone:contact.phone,oneId:contact.oneId,unionid:contact.unionId,companyId:contact.companyId,customerId:contact.customerId,simulateWriteFailure:!!contact.simulateWriteFailure});
+    if(state.directory.records.some(r=>r.id===contact.relationId))continue;
+    let relation={customerId:contact.initialLeadId?contact.customerId:null,leadId:contact.initialLeadId||null,modifiedAt:contact.initialLeadId?'2026-11-11T10:20:00+08:00':null};
+    const saved=legacySaved?.relations?.[contact.relationId];
+    const validLink=saved&&(saved.leadId===null?saved.customerId===null:saved.customerId===contact.customerId&&legacyExamples.leads.some(l=>l.id===saved.leadId&&l.customerId===contact.customerId));
+    if(validLink&&(saved.modifiedAt===null||typeof saved.modifiedAt==='string'&&Number.isFinite(Date.parse(saved.modifiedAt))))relation={customerId:saved.customerId,leadId:saved.leadId,modifiedAt:saved.modifiedAt};
+    state.directory.records.push({id:contact.relationId,...relation,version:1});
+  }
+  state.directory.simulatedFailures=state.directory.simulatedFailures||{};
+  for(const contact of legacyExamples.contacts)if(contact.simulateWriteFailure&&legacySaved?.simulatedFailures?.[contact.id]===true)state.directory.simulatedFailures[contact.id]=true;
+  for(const lead of state.reporting.leads)if(state.directory.records.some(r=>r.leadId===lead.id)||legacyExamples.leads.some(l=>l.id===lead.id))syncLeadPeople(lead.id);
+  state.directory.legacyVersion=1;
+  state.revision++;
+  return true;
+}
+function syncLeadPeople(leadId){
+  const lead=state.reporting.leads.find(l=>l.id===leadId);if(!lead)return;
+  lead.unionids=[...new Set(state.directory.records.filter(r=>r.leadId===leadId).map(r=>state.directory.users.find(u=>u.id===r.id)?.unionid).filter(Boolean))];
+  lead.unionid=lead.unionids[0]||'';
+  lead.unlinked=!lead.unionids.length;
 }
 function fail(message,status=400){const e=Error(message);e.status=status;throw e}
 function text(v,max=300){if(typeof v!=='string'||!v.trim()||v.length>max)fail('请填写有效内容');return v.trim()}
@@ -47,15 +1030,18 @@ function action(b){const actor=b.actor;if(b.action==='link-lead'||b.action==='un
     const matches=state.reporting.leads.filter(l=>l.customerId===user.customerId);
     if(matches.length!==1)fail(matches.length?'匹配到多条线索，请先核对 Customer ID':'未找到对应线索，请等待同步后重试');
     const lead=matches[0];
-    if(lead.unionid&&lead.unionid!==user.unionid)fail('该线索已关联其他人员，请先核对',409);
-    lead.unionid=user.unionid;delete lead.unlinked;
+    if(user.simulateWriteFailure&&!state.directory.simulatedFailures[user.contactId]){
+      state.directory.simulatedFailures[user.contactId]=true;
+      commit('演示关联失败',user.id,'首次保存失败；对应关系未改变，可再次确认重试',actor);
+      fail('本次演示保存失败，关系尚未更新，请再次确认重试',503);
+    }
     record.customerId=user.customerId;record.leadId=lead.id;
+    syncLeadPeople(lead.id);
   }else{
     if(!record.leadId)return view();
-    const lead=state.reporting.leads.find(l=>l.id===record.leadId);
-    const shared=state.directory.records.some(r=>r.id!==record.id&&r.leadId===record.leadId);
-    if(lead&&lead.unionid===user.unionid&&!shared){lead.unionid='';lead.unlinked=true;}
+    const leadId=record.leadId;
     record.customerId=null;record.leadId=null;
+    syncLeadPeople(leadId);
   }
   record.modifiedAt=new Date().toISOString();record.version++;
   commit(b.action==='link-lead'?'关联市场线索':'解绑对应关系',user.id,'仅更新当前线索关联；保留登录记录与已保存的群发流水',actor);
@@ -66,14 +1052,20 @@ function action(b){const actor=b.actor;if(b.action==='link-lead'||b.action==='un
  else if(b.action==='config'){if(b.revision!==state.revision)fail('配置已发生变化，请刷新后重新保存',409);const c=b.config;if(!c||!['short','long'].includes(c.phase)||!c.cards||!Array.isArray(c.fields))fail('配置格式无效');const name=text(c.objectName,30);if(c.customerIdIdentity!==false)fail('CustomerID不能参与自然人身份归并');const valid=new Set(fieldDefinitions.map(f=>f.key));if(c.fields.some(k=>!valid.has(k))||fieldDefinitions.some(f=>f.required&&!c.fields.includes(f.key)))fail('字段配置不合法，公司、CustomerID和Customer Code必须保留');for(const key of ['market','manual','history','sf'])if(typeof c.cards[key]!=='boolean')fail('卡片开关无效');state.config={phase:c.phase,objectName:name,customerIdIdentity:false,cards:{market:c.cards.market,manual:c.cards.manual,history:c.cards.history,sf:c.cards.sf},fields:[...new Set(c.fields)]};commit('保存360展示配置',name,`阶段：${c.phase==='short'?'短期':'长期'}；启用${c.fields.length}个字段`,actor)}
  else if(b.action==='reachability'){const p=person(b.person);if(typeof b.reachable!=='boolean')fail('好友状态无效');p.reachable=b.reachable;commit('修改演示好友状态',p.name,b.reachable?'企微关系有效':'企微好友不可触达',actor)}
  else if(b.action==='task'){const existing=state.tasks.find(t=>t.snapshotId===b.snapshotId);if(existing)return {...view(),createdTask:existing};const snap=snapshots.get(b.snapshotId);if(!snap)fail('预览已失效，请重新生成',409);if(snap.revision!==state.revision)fail('关系或配置已更新，请重新生成名单',409);if(!Array.isArray(b.people)||!b.people.length)fail('请至少选择一位好友');const targets=[...new Set(b.people)];if(targets.some(id=>!snap.candidates.some(p=>p.person===id)))fail('名单包含预览之外的好友');const task={id:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase(),snapshotId:snap.id,name:text(b.name,80),message:text(b.message,1000),mode:snap.mode,time:new Date().toISOString(),targets:snap.candidates.filter(p=>targets.includes(p.person)).map(p=>reportModel.snapshotTarget(p,state)),reportVersion:1,snapshotAt:new Date().toISOString(),status:'模拟完成',codes:snap.codes};state.tasks.unshift(task);commit('创建演示群发任务',task.id,`${targets.length}位好友，仅模拟，不发送消息`,actor);return {...view(),createdTask:task}}
- else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复X/Y/Z与账号A/B初始示例',actor)}else fail('不支持的操作');return view()}
+ else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
 
   function loadState(){
     let saved;
     try{saved=localStorage.getItem(storageKey);}catch{fail('浏览器无法读取演示数据，请允许网站存储后重试',503);}
     try{state=saved?JSON.parse(saved):initialState();}catch{fail('已保存的演示数据无法读取，请清除此网站的存储后重试',503);}
     if(state.schema!==1||!state.reporting||!state.config)fail('演示数据版本不兼容，请清除此网站的存储后重试',503);
-    prepareDirectory();
+    let legacySaved=null;
+    if(!state.directory?.legacyVersion){
+      try{legacySaved=JSON.parse(localStorage.getItem('xinuo.sales-relation-demo.v1'));}catch{/* Invalid old data falls back to the original samples. */}
+    }
+    if(prepareDirectory(legacySaved)||!saved){
+      try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{fail('未能保存更新后的演示数据，请检查浏览器存储空间后重试',503);}
+    }
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;

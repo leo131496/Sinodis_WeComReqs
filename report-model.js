@@ -3,6 +3,7 @@
   const unique=values=>[...new Set(values.filter(v=>v!==null&&v!==undefined&&v!==''))];
   const deliveryLabels={sent:'已发送',pending:'待执行',failed:'发送失败',unknown:'回执待同步'};
   const personKey=t=>(t.corpId||'demo-corp')+':'+(t.unionid||t.externalId||t.id||'');
+  const leadPeople=lead=>lead.unlinked?[]:Array.isArray(lead.unionids)?unique(lead.unionids):lead.unionid?[lead.unionid]:[];
   function demoData(){
     const contacts=['X','Y','Z','W','Q','R'].map((id,index)=>({id,name:id+' 好友',phone:'138****100'+(index+1),email:id.toLowerCase()+'@example.com',uid:'uid-'+id,corpId:'demo-corp',externalId:'wm-'+id,unionid:id==='R'?'':'ui-'+id,sender:'销售示例'}));
     const companies=[
@@ -51,7 +52,7 @@
   }
   function resolve(target,directory){
     if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
-    const leads=directory.leads.filter(l=>l.unionid===target.unionid);
+    const leads=directory.leads.filter(l=>leadPeople(l).includes(target.unionid));
     if(!leads.length)return {matches:[],issues:['UnionID 未匹配到线索']};
     const matches=[],issues=[];
     for(const lead of leads){
@@ -69,12 +70,16 @@
     return {matches,issues:unique(issues)};
   }
   function linkedLeads(directory){
-    return directory.leads.filter(lead=>!lead.unlinked).map(lead=>{
-      const person=lead.unionid?directory.contacts.find(p=>p.unionid===lead.unionid):null;
+    return directory.leads.filter(lead=>!lead.unlinked).flatMap(lead=>{
+      const unionids=leadPeople(lead);
+      return (unionids.length?unionids:['']).map(unionid=>{
+      const person=unionid?directory.contacts.find(p=>p.unionid===unionid):null;
       const companies=lead.customerId?directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId)):[];
       const codes=unique(companies.map(c=>c.code)),names=unique(companies.map(c=>c.name));
       const matched=codes.length===1&&names.length<=1&&companies.every(c=>c.code);
-      return {id:lead.id,name:lead.name??person?.name??'',phone:lead.phone??person?.phone??'',company:matched?(names[0]||''):companies.length?'待核对':'',customerId:lead.customerId||'',customerCode:matched?codes[0]:''};
+      const personCompany=directory.companies.find(c=>c.id===person?.companyId);
+      return {id:lead.id,unionid,name:person?.name??lead.name??'',phone:person?.phone??lead.phone??'',company:personCompany?.name||(matched?(names[0]||''):companies.length?'待核对':''),customerId:lead.customerId||'',customerCode:matched?codes[0]:''};
+      });
     });
   }
   function taskRows(directory,task){
