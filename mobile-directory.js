@@ -89,6 +89,7 @@ function searchDirectory(){
   go('company');
 }
 render=function(){
+  const screen=document.getElementById('screen'),scrollTop=screen.scrollTop;
   previousMobileRender();
   if(!serverState||!serverState.people.find(p=>p.id===selected)?.reachable)return;
   if(route==='leads')document.getElementById('screen').innerHTML=linkedLeadsMarkup();
@@ -98,6 +99,7 @@ render=function(){
     document.getElementById('screen').innerHTML=companyPageMarkup();
     renderCompanyResults();
   }
+  screen.scrollTop=scrollTop;
 };
 async function bindDirectoryUser(id){
   const record=directoryRecord(id);if(!record||String(record.unionid||'').trim()||mobilePending)return;
