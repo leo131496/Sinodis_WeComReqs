@@ -4,6 +4,29 @@
   const deliveryLabels={sent:'已发送',pending:'待执行',failed:'发送失败',unknown:'回执待同步'};
   const personKey=t=>(t.corpId||'demo-corp')+':'+(t.unionid||t.externalId||t.id||'');
   const leadPeople=lead=>lead.unlinked?[]:Array.isArray(lead.unionids)?unique(lead.unionids):lead.unionid?[lead.unionid]:[];
+  const hasCompanyCode=company=>String(company.code??'').trim()!=='';
+  const companyFields=['customerStatus','companyStatus','owner','channel'];
+  function prepareCompanyDetails(directory){
+    let changed=false;
+    for(const company of directory.companies){
+      const match=/^COMPANY_([A-L])$/.exec(company.id||'');
+      if(!match||company.code!=='CODE_'+match[1])continue;
+      const i=match[1].charCodeAt(0)-65;
+      const example={customerStatus:i%3===2?'潜在客户':'正式客户',companyStatus:i===11?'停用':'正常',owner:['销售示例','张敏','李晨'][i%3],channel:['烘焙','餐饮','经销商','酒店','零售','经销商','餐饮','经销商','餐饮','零售','餐饮','烘焙'][i]};
+      for(const field of companyFields)if(company[field]===undefined){company[field]=example[field];changed=true;}
+    }
+    // Add missing display fields without rebuilding saved recipients or delivery results.
+    for(const task of directory.tasks)for(const company of task.ledger?.companies||[]){
+      const source=directory.companies.find(c=>c.id===company.id&&c.code===company.code);
+      for(const field of companyFields)if(company[field]===undefined&&source?.[field]!==undefined){company[field]=source[field];changed=true;}
+    }
+    return changed;
+  }
+  function coverage(ledger){
+    const companies=ledger.companies.filter(hasCompanyCode);
+    const count=rows=>unique(rows.map(c=>String(c.code).trim())).length;
+    return {expected:count(companies.filter(c=>c.users.some(u=>u.sent||(u.delivery&&u.delivery!=='not_targeted')))),actual:count(companies.filter(c=>c.sent))};
+  }
   function demoData(){
     const contacts=['X','Y','Z','W','Q','R'].map((id,index)=>({id,name:id+' 好友',phone:'138****100'+(index+1),email:id.toLowerCase()+'@example.com',uid:'uid-'+id,corpId:'demo-corp',externalId:'wm-'+id,unionid:id==='R'?'':'ui-'+id,sender:'销售示例'}));
     const companies=[
@@ -48,7 +71,7 @@
       tasks.push({id:'SAMPLE-'+String(index+1).padStart(3,'0'),name:subjects[stateIndex]+'（'+['一','二','三'][batch]+'）',time:createdAt,message:'您好，'+subjects[stateIndex]+'信息已更新。本期提供产品资料、应用建议及服务安排，请查收；如有需要，请联系您的专属销售。',targets});
     }
     const directory={sampleVersion:2,companies,leads,contacts,tasks,companySource:'市场线索－公司',syncedAt:'2026-11-30T04:00:00.000Z'};
-    saveLedgers(directory);return directory;
+    prepareCompanyDetails(directory);saveLedgers(directory);return directory;
   }
   function resolve(target,directory){
     if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
@@ -59,7 +82,7 @@
       if(!lead.customerId){issues.push('线索缺少 Customer ID');continue;}
       const records=directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId));
       if(!records.length){issues.push('Customer ID 未匹配到公司对象');continue;}
-      if(records.some(c=>!c.code)){issues.push('公司对象缺少 Customer Code');continue;}
+      if(records.some(c=>!hasCompanyCode(c))){issues.push('公司对象缺少 Customer Code');continue;}
       const codes=unique(records.map(c=>c.code));
       if(codes.length!==1){issues.push('Customer ID 对应多个 Customer Code，需核对');continue;}
       const companies=directory.companies.filter(c=>c.code===codes[0]);
@@ -99,13 +122,13 @@
     const rows=taskRows(directory,task);
     const people=new Map(directory.contacts.map(p=>[personKey(p),p]));
     for(const row of rows)people.set(row.key,{...row.target,...people.get(row.key)});
-    const companies=directory.companies.map((company,index)=>{
+    const companies=directory.companies.filter(hasCompanyCode).map((company,index)=>{
       const users=[];
       for(const person of people.values()){
         const matches=resolve(person,directory).matches.filter(m=>company.code&&m.companyCode===company.code);
         if(matches.length)users.push(userRecord(person,matches,rows.find(r=>r.key===personKey(person))));
       }
-      return {id:company.id||company.code||'missing-'+index,name:company.name,code:company.code||'',users,sent:users.some(u=>u.sent),coveredUsers:users.filter(u=>u.sent).length};
+      return {id:company.id||company.code||'missing-'+index,name:company.name,code:company.code||'',...Object.fromEntries(companyFields.map(field=>[field,company[field]||''])),users,sent:users.some(u=>u.sent),coveredUsers:users.filter(u=>u.sent).length};
     });
     const counts={};for(const row of rows){const status=row.target.delivery in deliveryLabels?row.target.delivery:'unknown';counts[status]=(counts[status]||0)+1;}
     const successful=counts.sent||0;
@@ -130,6 +153,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget};
+  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);

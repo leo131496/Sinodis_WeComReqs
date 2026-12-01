@@ -1141,7 +1141,9 @@ function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='u
     }
     const mobileChanged=prepareMobileExamples();
     const directoryChanged=prepareDirectory(legacySaved);
-    dirty=prepareLoginBindings()||directoryChanged||mobileChanged||!stored;
+    const reportingChanged=reportModel.prepareCompanyDetails(state.reporting);
+    if(reportingChanged)state.revision++;
+    dirty=prepareLoginBindings()||reportingChanged||directoryChanged||mobileChanged||!stored;
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;
