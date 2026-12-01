@@ -186,7 +186,7 @@
         <figcaption>Demo 使用模拟数据展示该业务流程。</figcaption>
       </figure>
     </section>
-<section class="integrated-path"><h2>关联完成后，进入统一客户视图</h2><ol><li>手机端「360档案」下展示「对应关系」与「关联线索」，保留账号资料和登录记录。</li><li>公司查询选择人员后，用 Customer ID 唯一匹配线索；关联与解绑同步更新手机档案和后台关联线索。</li><li>群发按「用户 UnionID → 线索 Customer ID → 公司 Customer Code」匹配，按「任务 → 公司 → 用户」查看。</li><li>同一任务下，公司任一用户发送成功，公司的状态即为「已发送」。</li></ol><p>解绑清空当前对应关系的 Customer ID 与线索关联。登录记录和已保存的群发流水保留；新的匹配使用更新后的关系。</p><p>上方沿用原方案：两个同步分支并列，SCRM → SF，不绘制返回顶部的虚线。</p></section></main><script>const $=selector=>document.querySelector(selector);
+<section class="integrated-path"><h2>关联完成后，进入统一客户视图</h2><ol><li>手机端「360档案」展示「对应关系」与按登录账号汇总的「市场线索」；登录明细进入账号详情查看。</li><li>公司查询按 Customer ID 唯一匹配线索，并同步后台对应关系；手机端「关联线索」统一查询与人工关联入口，两种关联逻辑独立。</li><li>群发按「用户 UnionID → 线索 Customer ID → 公司 Customer Code」匹配，按「任务 → 公司 → 用户」查看。</li><li>同一任务下，公司任一用户发送成功，公司的状态即为「已发送」。</li></ol><p>解绑清空当前对应关系的 Customer ID 与线索关联。登录记录和已保存的群发流水保留；新的匹配使用更新后的关系。</p><p>上方沿用原方案：两个同步分支并列，SCRM → SF，不绘制返回顶部的虚线。</p></section></main><script>const $=selector=>document.querySelector(selector);
     if ("ResizeObserver" in window) {
       const board = $(".flow-board");
       const connections = $(".flow-connections");
