@@ -17,3 +17,6 @@
 #relation-list .report-pagination{padding:11px 16px}
 @media(max-width:1150px){.relation-toolbar{align-items:flex-start}.relation-tools{justify-content:flex-start}}
 @media(max-width:700px){.relation-tools{width:100%;margin-left:0}.relation-tools input{width:100%;order:-1}.relation-tools select{flex:1;min-width:0}}
+
+#login-history-list table{min-width:1430px}#login-history-list th,#login-history-list td{white-space:nowrap}#login-binding-error{color:#ad4a3c;min-height:20px}
+#login-history-list th,#login-history-list td{padding:9px 10px;height:44px}#login-history-list th:last-child,#login-history-list td:last-child{position:sticky;right:0;background:white;box-shadow:-1px 0 0 #e6edf2;text-align:center;min-width:64px}#login-history-list th:last-child{background:#f4f7fa}#login-history-list .relation-action{min-height:30px;padding:3px 8px}

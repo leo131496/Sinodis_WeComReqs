@@ -90,10 +90,34 @@ function confirmRelationAction(id,unlink){
   };
 }
 document.addEventListener('click',event=>{const button=event.target.closest('[data-relation-id]');if(button)confirmRelationAction(button.dataset.relationId,button.dataset.relationAction==='unbind');});
+const loginBindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
+function visibleLoginHistory(){
+  const f=reportFilter();
+  return data.directory.users.map(user=>({user,record:data.directory.records.find(r=>r.id===user.id),company:data.reporting.companies.find(c=>c.id===user.companyId)})).filter(({user,record,company})=>record&&(!f.status||record.bindingStatus===f.status)&&textMatches([user.oneId,user.customerId,user.unionid,user.name,user.phone,company?.name,company?.code,record.salesUserId,record.salesUserName],f.keyword)).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
+}
+function loginHistoryPage(){
+  const rows=visibleLoginHistory(),f=reportFilter();
+  return `<nav class="report-breadcrumb" aria-label="页面路径"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong>尊享购登录历史记录</strong></nav><section class="panel report-data" id="login-history-list">${panelHeading('尊享购登录历史记录',rows.length)}<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>用户 / 账号 / 企微销售<input id="report-keyword" type="search" placeholder="搜索用户、客户编码或销售用户" value="${esc(f.keyword)}"></label><label>绑定状态<select id="report-status"><option value="">全部状态</option>${Object.entries(loginBindingLabels).map(([value,label])=>`<option value="${value}" ${f.status===value?'selected':''}>${label}</option>`).join('')}</select></label><div class="report-filter-actions"><button class="primary">查询</button><button type="button" onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>${table(['OneID','用户名称','手机号码','Customer ID','Customer Code','UnionID','绑定状态','企微销售用户ID','企微销售用户名称','最近修改','操作'],pagedRows(rows).map(({user,record,company})=>[esc(user.oneId||'—'),esc(user.name),esc(user.phone||'—'),esc(user.customerId||'—'),esc(company?.code||'—'),esc(user.unionid||'—'),tag(loginBindingLabels[record.bindingStatus],record.bindingStatus==='pending'?'gray':record.bindingStatus==='manual'?'blue':''),esc(record.salesUserId||'—'),esc(record.salesUserName||'—'),time(record.bindingUpdatedAt),`<button class="relation-action ${record.bindingStatus==='pending'?'relation-bind':'relation-unbind'}" data-login-id="${esc(record.id)}" aria-label="${record.bindingStatus==='pending'?'绑定':'解绑'} · ${esc(user.name)}">${record.bindingStatus==='pending'?'绑定':'解绑'}</button>`]),'未找到符合条件的登录历史记录。')}${pagination(rows.length)}</section>`;
+}
+function confirmLoginBinding(id){
+  const user=data.directory.users.find(u=>u.id===id),record=data.directory.records.find(r=>r.id===id);if(!user||!record)return;
+  const unlink=record.bindingStatus!=='pending',label=unlink?'解绑':'绑定',sales=data.currentSales;
+  openDialog(label+'登录历史记录',`<p>${unlink?'解绑后，手机端显示待关联，不再显示查看关系。':'确认后将记录为人工关联，并关联当前企微销售。'}</p><dl class="relation-confirm">${[['用户名称',user.name],['Customer ID',user.customerId||'—'],['绑定状态',unlink?loginBindingLabels[record.bindingStatus]:'人工关联'],['企微销售用户ID',unlink?record.salesUserId:sales.userId],['企微销售用户名称',unlink?record.salesUserName:sales.userName]].map(([name,value])=>`<div><dt>${name}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl><p id="login-binding-error" role="alert"></p><div class="relation-dialog-actions"><button onclick="closeDialog()">取消</button><button class="primary" id="login-binding-confirm">确认${label}</button></div>`);
+  $('login-binding-confirm').onclick=async function(){
+    this.disabled=true;this.textContent='正在'+label+'…';$('login-binding-error').textContent='';
+    const body={action:unlink?'unbind-login':'bind-login',id,bindingVersion:record.bindingVersion};
+    if(!unlink)body.binding={bindingStatus:'manual',salesUserId:sales.userId,salesUserName:sales.userName};
+    try{data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});closeDialog();render();toast(label+'成功，手机端状态已同步。');}
+    catch(error){$('login-binding-error').textContent=error.message;}
+    finally{this.disabled=false;this.textContent='确认'+label;}
+  };
+}
+document.addEventListener('click',event=>{const button=event.target.closest('[data-login-id]');if(button)confirmLoginBinding(button.dataset.loginId);});
 function dashboardPage(){
   const leadsActive=location.hash==='#leads';
-  const relationsActive=location.hash==='#relations';
-  for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(relationsActive?'relations':leadsActive?'leads':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  const relationsActive=location.hash==='#relations',historyActive=location.hash==='#login-history';
+  for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(historyActive?'login-history':relationsActive?'relations':leadsActive?'leads':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(historyActive){$('page-title').textContent='尊享购登录历史记录';$('crumb').textContent='市场线索 / 外部数据源 / 尊享购登录历史记录';$('page-desc').textContent='查看账号关联方式与企微销售用户，管理绑定和解绑。';return loginHistoryPage();}
   if(relationsActive){$('page-title').textContent='对应关系';$('crumb').textContent='市场线索 / 外部数据源 / 对应关系';$('page-desc').textContent='按记录绑定或解绑线索，与手机端360档案及公司查询同步。';return relationsPage();}
   if(leadsActive){$('page-title').textContent='关联线索';$('crumb').textContent='关联线索';$('page-desc').textContent='查看线索关联的用户资料、公司及客户编码。';return linkedLeadsPage();}
   const {taskId,companyId,task,company}=reportContext();
@@ -105,7 +129,8 @@ function dashboardPage(){
 function csvDownload(rows,filename){const content='\uFEFF'+rows.map(row=>row.map(value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportReport(){
   const {task,company}=reportContext();let rows,name;
-  if(location.hash==='#relations'){rows=[['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改'],...visibleRelations().map(({user,record})=>[user.oneId,record.customerId,user.unionid,user.name,record.leadId,record.leadId?'已关联':'未关联',time(record.modifiedAt)])];name='对应关系';}
+  if(location.hash==='#login-history'){rows=[['OneID','用户名称','手机号码','Customer ID','Customer Code','UnionID','绑定状态','企微销售用户ID','企微销售用户名称','最近修改'],...visibleLoginHistory().map(({user,record,company})=>[user.oneId,user.name,user.phone,user.customerId,company?.code,user.unionid,loginBindingLabels[record.bindingStatus],record.salesUserId,record.salesUserName,time(record.bindingUpdatedAt)])];name='尊享购登录历史记录';}
+  else if(location.hash==='#relations'){rows=[['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改'],...visibleRelations().map(({user,record})=>[user.oneId,record.customerId,user.unionid,user.name,record.leadId,record.leadId?'已关联':'未关联',time(record.modifiedAt)])];name='对应关系';}
   else if(location.hash==='#leads'){rows=[['姓名','手机号码','公司名称','Customer ID','Customer Code'],...visibleLinkedLeads().map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode])];name='关联线索';}
   else if(company){rows=[['姓名','手机号码','邮箱','Customer ID','UID','是否发送'],...visibleRecords(company.users,'users').map(u=>[u.name,u.phone,u.email,u.customerIds.join(';'),u.uid,u.sent?'已发送':'未发送'])];name=task.id+'-'+company.id+'-用户明细';}
   else if(task){rows=[['公司名称','Customer Code','是否发送','覆盖用户数量'],...visibleRecords(task.ledger.companies,'companies').map(c=>[c.name,c.code,c.sent?'已发送':'未发送',c.coveredUsers])];name=task.id+'-公司发送流水';}
