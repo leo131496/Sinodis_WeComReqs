@@ -27,7 +27,7 @@
   <section class="demo-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=70ae8cfeffa5"></script><script src="./static-api.js?v=70ae8cfeffa5"></script><script>
+<script src="./report-model.js?v=688047544463"></script><script src="./static-api.js?v=688047544463"></script><script>
 function openFlow(){selectTab('flow');}
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
@@ -47,7 +47,7 @@ function showTab(name){
   let frame=panel.querySelector('iframe');
   if(!frame){
     frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户360',admin:'营销后台',flow:'数据流转图'})[active];
-    const target=new URL('./'+active+'.html?v='+"70ae8cfeffa5",location.href),query=new URLSearchParams(location.search);
+    const target=new URL('./'+active+'.html?v='+"688047544463",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
       if(query.get('settings')==='1')target.searchParams.set('settings','1');

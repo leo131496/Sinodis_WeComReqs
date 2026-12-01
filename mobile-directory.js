@@ -1,7 +1,7 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousHome=renderHome,previousMobileRender=render;
 let companyQuery='',companyId=null,companyStatus='all',companyPage=1;
-let accountSearchQuery='',accountSearchSubmitted=false,linkedPage=1;
+let accountSearchQuery='',accountSearchSubmitted=false,linkedPage=1,linkedQuery='',linkedPerson=null;
 const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
 const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
@@ -25,6 +25,14 @@ renderHome=function(){
   return previousHome().replace('<div class="content">','<div class="content">'+profileDirectory());
 };
 
+function profileAccountIds(){
+  const ids=new Set(marketFor(selected));
+  const person=serverState?.people.find(p=>p.id===selected);
+  for(const user of serverState?.directory.users.filter(u=>u.unionid===person?.unionid)||[]){
+    const record=directoryRecord(user.id);if(record?.leadId&&record.customerId)ids.add(record.customerId);
+  }
+  return ids;
+}
 function associatedEntries(){
   if(!serverState)return [];
   const person=serverState.people.find(p=>p.id===selected),entries=new Map();
@@ -39,23 +47,29 @@ function associatedEntries(){
     const entry=entries.get(a.id)||{customerId:a.id,company:a.company,code:a.code,users:[],manual:false};
     entry.manual=true;entries.set(a.id,entry);
   }
-  return [...entries.values()];
+  const displayed=profileAccountIds();
+  return [...entries.values()].filter(entry=>!displayed.has(entry.customerId));
 }
 function linkedEntryMarkup(entry){
   const a=entry.customerId,canViewAccount=info[a]&&(hasLogin(selected,a)||hasManual(selected,a));
-  return `<article class="linked-entry" data-linked-account="${esc(a)}"><div class="directory-heading"><strong>${esc(entry.company)}</strong><span class="tag">已关联</span></div>${directoryFields([['CustomerID',a],['Customer Code',entry.code||'待补充']])}<div class="tags">${entry.users.length?'<span class="tag">公司查询关联</span>':''}${entry.manual?'<span class="tag manual">人工关联</span>':''}</div><div class="directory-actions">${canViewAccount?`<button class="link" onclick="openDetail('${esc(a)}','leads')">查看资料</button>`:''}${entry.users.map(user=>leadAction(user,false,'查看对应关系')).join('')}${entry.manual?`<button class="link danger" onclick="askRevoke('${esc(a)}')">解除人工关联</button>`:''}</div></article>`;
+  return `<article class="linked-entry" data-linked-account="${esc(a)}"><div class="directory-heading"><strong>${esc(entry.company)}</strong><span class="tag ${entry.manual?'manual':''}">${entry.manual?'人工关联':'已关联'}</span></div><div class="linked-codes">${directoryFields([['CustomerID',a],['Customer Code',entry.code||'待补充']])}</div><div class="directory-actions">${canViewAccount?`<button class="link" onclick="openDetail('${esc(a)}','leads')">查看资料</button>`:''}${entry.users.map(user=>leadAction(user,false,'查看对应关系')).join('')}${entry.manual?`<button class="link danger" onclick="askRevoke('${esc(a)}')">解除人工关联</button>`:''}</div></article>`;
 }
 function linkedEntriesMarkup(){
-  const entries=associatedEntries(),pages=Math.max(1,Math.ceil(entries.length/5));linkedPage=Math.min(linkedPage,pages);
-  return `<div class="linked-list-heading"><h2>已关联线索 <span>${entries.length}</span></h2></div>${entries.slice((linkedPage-1)*5,linkedPage*5).map(linkedEntryMarkup).join('')||'<p class="empty">暂无关联线索，可输入编码查询并关联。</p>'}${entries.length>5?`<div class="company-pagination"><button class="secondary" ${linkedPage===1?'disabled':''} onclick="linkedPage--;renderLinkedEntries()">上一页</button><span>${linkedPage} / ${pages}</span><button class="secondary" ${linkedPage===pages?'disabled':''} onclick="linkedPage++;renderLinkedEntries()">下一页</button></div>`:''}`;
+  const all=associatedEntries(),q=linkedQuery.trim().normalize('NFKC').toLowerCase();
+  const entries=all.filter(entry=>[entry.company,entry.customerId,entry.code].some(value=>String(value).normalize('NFKC').toLowerCase().includes(q)));
+  const pages=Math.max(1,Math.ceil(entries.length/5));linkedPage=Math.min(linkedPage,pages);
+  const start=(linkedPage-1)*5,end=Math.min(start+5,entries.length);
+  return `<p class="linked-count" role="status">${q?`找到 ${entries.length} 条 · 共 ${all.length} 条`:`共 ${all.length} 条`}${entries.length?` · 显示 ${start+1}–${end} 条`:''}</p><div class="linked-entries">${entries.slice(start,end).map(linkedEntryMarkup).join('')||`<p class="empty">${q?'没有匹配的关联线索，请更换关键词。':'暂无其他关联线索，可在上方输入编码查询并关联。'}</p>`}</div>${entries.length>5?`<div class="company-pagination"><button class="secondary" ${linkedPage===1?'disabled':''} onclick="changeLinkedPage(-1)">上一页</button><span>第 ${linkedPage} / ${pages} 页</span><button class="secondary" ${linkedPage===pages?'disabled':''} onclick="changeLinkedPage(1)">下一页</button></div>`:''}`;
 }
 function renderLinkedEntries(){document.getElementById('linked-list').innerHTML=linkedEntriesMarkup()}
+function filterLinkedEntries(value){linkedQuery=value;linkedPage=1;renderLinkedEntries()}
+function changeLinkedPage(delta){linkedPage+=delta;renderLinkedEntries();document.getElementById('linked-section').scrollIntoView({block:'start',behavior:'instant'})}
 function accountSearchResults(){
   if(!accountSearchSubmitted)return '';
   const q=accountSearchQuery.trim().normalize('NFKC').toUpperCase();
   const matches=accounts.filter(a=>[a,info[a].code].some(v=>String(v).normalize('NFKC').toUpperCase()===q));
   if(!matches.length)return '<p class="empty" role="status">未找到匹配的账号，请核对完整的 Customer Code 或 CustomerID。</p>';
-  return `<p class="company-count">查询结果 · ${matches.length} 个账号</p>${matches.map(a=>{const d=info[a],bound=hasManual(selected,a),blocked=serverState.blocked.some(r=>r.person===selected&&r.account===a);return `<article class="account-search-result"><strong>${esc(d.company)}</strong>${directoryFields([['CustomerID',a],['Customer Code',d.code],['SF线索状态',d.status]])}<button class="${bound||blocked?'secondary':'primary'} wide" id="match-${esc(a)}" ${bound||blocked?'disabled':''} onclick="pickAccount('${esc(a)}')">${blocked?'账号关系已停用':bound?'已人工关联':'关联此账号'}</button></article>`;}).join('')}`;
+  return `<p class="company-count">查询结果 · ${matches.length} 个账号</p>${matches.map(a=>{const d=info[a],bound=hasManual(selected,a),blocked=serverState.blocked.some(r=>r.person===selected&&r.account===a);return `<article class="account-search-result"><strong>${esc(d.company)}</strong>${directoryFields([['CustomerID',a],['Customer Code',d.code],['SF线索状态',d.status]])}<button class="${bound||blocked?'secondary':'primary'} wide" id="match-${esc(a)}" ${bound||blocked?'disabled':''} onclick="pickAccount('${esc(a)}')">${blocked?'账号关系已停用':bound?'已人工关联':'关联此账号'}</button>${profileAccountIds().has(a)?'<p class="account-profile-note">该账号已在360档案展示，不重复列入下方列表。</p>':''}${bound?`<div class="directory-actions"><button class="link danger" onclick="askRevoke('${esc(a)}')">解除人工关联</button></div>`:''}</article>`;}).join('')}`;
 }
 function searchAccounts(){accountSearchQuery=document.getElementById('account-search').value.trim();accountSearchSubmitted=Boolean(accountSearchQuery);document.getElementById('search-results').innerHTML=accountSearchResults()}
 function useAccountSample(value){document.getElementById('account-search').value=value;searchAccounts()}
@@ -64,7 +78,8 @@ function pickAccount(a){
   openSheet('关联线索',`<p>为 ${esc(selected)} 好友关联以下账号资料。</p><div class="directory-details">${directoryFields([['公司名称',info[a].company],['CustomerID',a],['Customer Code',info[a].code]])}</div><label for="binding-reason">关联原因</label><textarea id="binding-reason" placeholder="例如：已与客户核实账号归属"></textarea><p class="demo-hint">人工关联只补充当前好友的账号资料，不生成登录记录，也不修改公司查询中的对应关系。</p><p id="binding-msg" class="inline-msg" role="alert"></p><button class="primary wide" id="binding-save" onclick="saveBinding()">确认关联</button><button class="secondary wide" onclick="closeSheet()">取消</button>`);
 }
 function linkedLeadsMarkup(){
-  return `<header class="detail-hero"><h1>关联线索</h1><p>为 ${esc(selected)} 好友查询账号资料，查看和补充关联。</p></header><form class="company-search" id="account-form" onsubmit="event.preventDefault();searchAccounts()"><label for="account-search">Customer Code 或 CustomerID</label><div class="search-row"><input id="account-search" type="search" autocomplete="off" value="${esc(accountSearchQuery)}" placeholder="输入完整的客户编码或账号" oninput="accountSearchQuery=this.value;accountSearchSubmitted=false;document.getElementById('search-results').innerHTML=''"><button class="primary">查询</button></div><div class="account-samples"><span>试试样例</span>${['CODE_A','CODE_B','A','B'].map(value=>`<button type="button" data-account-sample="${value}" onclick="useAccountSample('${value}')">${value}</button>`).join('')}</div></form><div id="search-results" aria-live="polite">${accountSearchResults()}</div><section id="linked-list">${linkedEntriesMarkup()}</section>`;
+  if(linkedPerson!==selected){linkedPerson=selected;linkedQuery='';linkedPage=1;}
+  return `<header class="detail-hero"><h1>关联线索</h1><p>为 ${esc(selected)} 好友查询账号资料，查看和补充关联。</p></header><form class="company-search" id="account-form" onsubmit="event.preventDefault();searchAccounts()"><label for="account-search">Customer Code 或 CustomerID</label><div class="search-row"><input id="account-search" type="search" autocomplete="off" value="${esc(accountSearchQuery)}" placeholder="输入完整的客户编码或账号" oninput="accountSearchQuery=this.value;accountSearchSubmitted=false;document.getElementById('search-results').innerHTML=''"><button class="primary">查询</button></div><div class="account-samples"><span>试试样例</span>${['CODE_A','CODE_B','A','B'].map(value=>`<button type="button" data-account-sample="${value}" onclick="useAccountSample('${value}')">${value}</button>`).join('')}</div></form><div id="search-results" aria-live="polite">${accountSearchResults()}</div><section id="linked-section"><div class="linked-list-heading"><h2>其他已关联线索</h2><p>360档案中的对应关系和市场线索账号不在此重复显示。</p><label for="linked-search">筛选已关联线索</label><input id="linked-search" type="search" placeholder="公司名称、Customer Code 或 CustomerID" value="${esc(linkedQuery)}" oninput="filterLinkedEntries(this.value)"></div><div id="linked-list" aria-live="polite">${linkedEntriesMarkup()}</div></section>`;
 }
 
 function companyPageMarkup(){

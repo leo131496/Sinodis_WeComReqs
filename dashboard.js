@@ -63,7 +63,7 @@ function visibleRelations(){
 function relationResults(){
   const rows=visibleRelations();
   return table(['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改','操作'],pagedRows(rows).map(({user,record})=>[
-    esc(user.oneId||'—'),record.customerId?esc(record.customerId):'—'+(record.modifiedAt?'<small>已清空</small>':''),esc(user.unionid||'—'),esc(user.name),esc(record.leadId||'—'),tag(record.leadId?'已关联':'未关联',record.leadId?'':'gray'),relationTime(record.modifiedAt),record.leadId?`<button class="relation-unbind" data-relation-id="${esc(record.id)}" aria-label="解绑 · ${esc(user.name)}">解绑</button>`:'<span class="muted">—</span>'
+    esc(user.oneId||'—'),record.customerId?esc(record.customerId):'—'+(record.modifiedAt?'<small>已清空</small>':''),esc(user.unionid||'—'),esc(user.name),esc(record.leadId||'—'),tag(record.leadId?'已关联':'未关联',record.leadId?'':'gray'),relationTime(record.modifiedAt),`<button class="relation-action ${record.leadId?'relation-unbind':'relation-bind'}" data-relation-id="${esc(record.id)}" data-relation-action="${record.leadId?'unbind':'bind'}" aria-label="${record.leadId?'解绑':'绑定'} · ${esc(user.name)}">${record.leadId?'解绑':'绑定'}</button>`
   ]),'未找到对应关系，可修改搜索词或状态筛选。')+pagination(rows.length);
 }
 function setRelationFilter(){
@@ -75,22 +75,26 @@ function relationsPage(){
   const rows=scopedRelations(),count=rows.filter(({record})=>record.leadId).length,f=reportFilter();
   return `<nav class="report-breadcrumb" aria-label="页面路径"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong aria-current="page">对应关系</strong></nav><section class="panel report-data" id="relation-list"><header class="relation-toolbar"><div class="relation-title"><h2>对应关系列表</h2><p id="relation-count">${rows.length} 条记录 · ${count} 条已关联</p></div><form class="relation-tools" onsubmit="event.preventDefault();setRelationFilter()"><select id="relation-scope" aria-label="数据范围" onchange="setRelationScope(this.value)">${Object.entries(relationScopes).map(([value,label])=>`<option value="${value}" ${f.scope===value?'selected':''}>${label}</option>`).join('')}</select><input id="relation-input" type="search" aria-label="搜索对应关系" placeholder="查姓名、ID 或公司" autocomplete="off" value="${esc(f.keyword)}" oninput="setRelationFilter()"><select id="relation-filter" aria-label="关联状态" onchange="setRelationFilter()"><option value="">全部状态</option><option value="bound" ${f.status==='bound'?'selected':''}>已关联</option><option value="open" ${f.status==='open'?'selected':''}>未关联</option></select><button type="button" onclick="clearReportFilters()">重置筛选</button><button type="button" id="export-report" onclick="exportReport()">导出列表</button></form></header><div id="relation-results">${relationResults()}</div></section>`;
 }
-function confirmRelationUnbind(id){
+function confirmRelationAction(id,unlink){
   const user=data.directory.users.find(u=>u.id===id),record=data.directory.records.find(r=>r.id===id);
-  if(!user||!record?.leadId)return;
-  openDialog('解绑对应关系',`<p>清空当前记录的 customerid 并解除线索关联。人员资料、登录记录和已保存的群发结果保留。</p><dl class="relation-confirm">${[['用户名称',user.name],['对应关系记录',record.id],['Customer ID',record.customerId],['关联线索',record.leadId]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><p id="relation-error" role="alert"></p><div class="relation-dialog-actions"><button onclick="closeDialog()">取消</button><button class="primary" id="relation-unbind-confirm">确认解绑</button></div>`);
-  $('relation-unbind-confirm').onclick=async function(){
-    this.disabled=true;
-    try{data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'unlink-lead',id,version:record.version})});closeDialog();render();toast('解绑成功，customerid 已清空，手机端与关联线索已同步。');}
-    catch(error){$('relation-error').textContent=error.message;this.disabled=false;}
+  if(!user||!record||Boolean(record.leadId)!==unlink)return;
+  const label=unlink?'解绑':'绑定',buttonId=unlink?'relation-unbind-confirm':'relation-bind-confirm';
+  const fields=[['用户名称',user.name],['公司名称',data.reporting.companies.find(c=>c.id===user.companyId)?.name||'—'],['对应关系记录',record.id],['Customer ID',unlink?record.customerId:user.customerId||'未提供']];
+  if(unlink)fields.push(['关联线索',record.leadId]);
+  openDialog(label+'对应关系',`<p>${unlink?'清空当前记录的 customerid 并解除线索关联。人员资料、登录记录和已保存的群发结果保留。':'按该人员的 Customer ID 唯一匹配线索，匹配成功后写入对应关系。缺少编码、没有匹配或匹配多条时会提示原因。'}</p><dl class="relation-confirm">${fields.map(([name,value])=>`<div><dt>${name}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><p id="relation-error" role="alert"></p><div class="relation-dialog-actions"><button onclick="closeDialog()">取消</button><button class="primary" id="${buttonId}">确认${label}</button></div>`);
+  $(buttonId).onclick=async function(){
+    this.disabled=true;this.textContent='正在'+label+'…';$('relation-error').textContent='';
+    try{data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:unlink?'unlink-lead':'link-lead',id,version:record.version})});closeDialog();render();toast(unlink?'解绑成功，customerid 已清空，手机端与关联线索已同步。':'绑定成功，手机端与关联线索已同步。');}
+    catch(error){$('relation-error').textContent=error.message;}
+    finally{this.disabled=false;this.textContent='确认'+label;}
   };
 }
-document.addEventListener('click',event=>{const button=event.target.closest('[data-relation-id]');if(button)confirmRelationUnbind(button.dataset.relationId);});
+document.addEventListener('click',event=>{const button=event.target.closest('[data-relation-id]');if(button)confirmRelationAction(button.dataset.relationId,button.dataset.relationAction==='unbind');});
 function dashboardPage(){
   const leadsActive=location.hash==='#leads';
   const relationsActive=location.hash==='#relations';
   for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(relationsActive?'relations':leadsActive?'leads':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
-  if(relationsActive){$('page-title').textContent='对应关系';$('crumb').textContent='市场线索 / 外部数据源 / 对应关系';$('page-desc').textContent='核对线索绑定结果，按记录解绑；与手机端360档案及公司查询同步。';return relationsPage();}
+  if(relationsActive){$('page-title').textContent='对应关系';$('crumb').textContent='市场线索 / 外部数据源 / 对应关系';$('page-desc').textContent='按记录绑定或解绑线索，与手机端360档案及公司查询同步。';return relationsPage();}
   if(leadsActive){$('page-title').textContent='关联线索';$('crumb').textContent='关联线索';$('page-desc').textContent='查看线索关联的用户资料、公司及客户编码。';return linkedLeadsPage();}
   const {taskId,companyId,task,company}=reportContext();
   const title=companyId?'用户明细':taskId?'群发任务详情':'群发数据看板';$('page-title').textContent=title;$('crumb').textContent=title;
