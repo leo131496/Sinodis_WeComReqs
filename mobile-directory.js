@@ -1,6 +1,7 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousHome=renderHome,previousMobileRender=render;
 let companyQuery='',companyId=null,companyStatus='all',companyPage=1;
+const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
 const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
 const directoryFields=rows=>rows.map(([label,value])=>`<div class="field"><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('');
@@ -28,16 +29,24 @@ renderHome=function(){
 };
 
 function companyPageMarkup(){
-  return `${profileTabs('company')}<header class="detail-hero"><h1>公司查询</h1><p>查询公司人员，关联所选人员的市场线索。</p></header><form id="company-form" class="company-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="例如：西诺、北京、烘焙" value="${esc(companyQuery)}" oninput="companyQuery=this.value;document.getElementById('company-results').innerHTML='';document.getElementById('company-submit').disabled=!this.value.trim()"><button id="company-submit" class="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+  return `${profileTabs('company')}<header class="detail-hero"><h1>公司查询</h1><p>查询公司人员，关联所选人员的市场线索。</p></header><form id="company-form" class="company-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="例如：西诺迪斯、致趣百川" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+}
+function updateCompanyQuery(value){
+  companyQuery=value;companyId=null;
+  document.getElementById('company-submit').disabled=!value.trim();
+  if(value.trim())document.getElementById('company-results').innerHTML='';else renderCompanyResults();
+}
+function directoryMatches(){
+  const keyword=companyQuery.trim().normalize('NFKC').toLowerCase();
+  return (serverState?.reporting.companies||[]).filter(c=>keyword?[c.name,companySampleNames[c.id]||''].some(name=>name.normalize('NFKC').toLowerCase().includes(keyword)):Boolean(companySampleNames[c.id]));
 }
 function renderCompanyResults(){
   const el=document.getElementById('company-results');if(!el)return;
   if(!serverState){el.innerHTML='<p class="empty">资料尚未加载，请稍后重试。</p>';return;}
-  if(!companyQuery.trim()){el.innerHTML='<p class="empty">输入公司名称，查看人员及关联状态。</p>';return;}
-  const matches=serverState.reporting.companies.filter(c=>c.name.normalize('NFKC').toLowerCase().includes(companyQuery.trim().normalize('NFKC').toLowerCase()));
+  const matches=directoryMatches();
   if(!matches.length){el.innerHTML='<div class="empty"><strong>未找到匹配公司</strong><p>请核对公司名称，或等待公司资料同步后重试。</p></div>';return;}
   const company=matches.find(c=>c.id===companyId);
-  if(!company){el.innerHTML=`<p class="company-count">找到 ${matches.length} 家公司</p>`+matches.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(c.name)}</strong><small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('');return;}
+  if(!company){el.innerHTML=`<p class="company-count">${companyQuery.trim()?`找到 ${matches.length} 家公司`:'示例公司 · 点击查看人员及关联状态'}</p>`+matches.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('');return;}
   const users=serverState.directory.users.filter(u=>u.companyId===company.id);
   const filtered=users.filter(u=>companyStatus==='all'||Boolean(directoryRecord(u.id).leadId)===(companyStatus==='bound'));
   const pages=Math.max(1,Math.ceil(filtered.length/6));companyPage=Math.min(companyPage,pages);
@@ -47,7 +56,7 @@ function renderCompanyResults(){
   }).join('')||'<p class="empty">当前筛选下暂无人员，请切换关联状态。</p>'}<div class="company-pagination"><button class="secondary" ${companyPage===1?'disabled':''} onclick="companyPage--;renderCompanyResults()">上一页</button><span>${companyPage} / ${pages}</span><button class="secondary" ${companyPage===pages?'disabled':''} onclick="companyPage++;renderCompanyResults()">下一页</button></div>`:'<div class="empty"><strong>该公司暂无用户</strong><p>请先在 SF 中创建用户，待资料同步后重新查询。</p><button class="secondary" onclick="showIntegrationFlow()">查看同步流程</button></div>'}`;
   if(document.getElementById('company-filter'))document.getElementById('company-filter').value=companyStatus;
 }
-function searchDirectory(){companyId=null;companyStatus='all';companyPage=1;const matches=serverState?.reporting.companies.filter(c=>c.name.normalize('NFKC').toLowerCase().includes(companyQuery.trim().normalize('NFKC').toLowerCase()))||[];if(companyQuery.trim()&&matches.length===1)companyId=matches[0].id;renderCompanyResults();}
+function searchDirectory(){companyId=null;companyStatus='all';companyPage=1;const matches=directoryMatches();if(companyQuery.trim()&&matches.length===1)companyId=matches[0].id;renderCompanyResults();}
 render=function(){
   if(route!=='company')return previousMobileRender();
   previousMobileRender();
