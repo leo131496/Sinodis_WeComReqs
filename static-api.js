@@ -961,6 +961,7 @@
 ;
 const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天线上下单百分比'],['frequency','近90天Frequency'],['categories','近90天购买产品一级类目数'],['brands','近90天购买品牌数'],['quantity','近90天平均件数'],['amount','近90天购买总金额'],['average','近90天购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分'],['expiringCoupons','30天内到期优惠券'],['coupons','当前可用优惠券']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
 const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
+const demoCompanyCodes={'co-xinuo':'DEMO_SINODIS','co-zhiqu':'DEMO_BESCHANNELS'};
 function mobileExampleAccounts(){
   return ['晨光烘焙','晨光烘焙','麦香工坊','悦享餐饮','蓝湾酒店','星河咖啡','青禾食品','丰味餐厅','云朵甜品','湖畔餐饮','南风烘焙','拾光咖啡'].map((name,i)=>{
     const n=String(i+1).padStart(3,'0');
@@ -968,6 +969,15 @@ function mobileExampleAccounts(){
   });
 }
 function mobileExampleBinding(account){return {id:'MOBILE-SAMPLE-'+account.id,person:'X',account:account.id,reason:'演示已核实的补充账号',time:'2026-12-01T02:00:00.000Z',actor:'企微销售'}}
+function mobileExampleLogins(){return mobileExampleAccounts().map((account,i)=>({id:'MOBILE-LOGIN-'+account.id,person:'X',account:account.id,time:`2026-12-01T02:${String(i).padStart(2,'0')}:00.000Z`,source:'EC登录样例'}))}
+function prepareMobileLoginExamples(){
+  if(state.mobileLoginSampleVersion===1)return false;
+  for(const sample of mobileExampleLogins()){
+    if(state.accounts.some(a=>a.id===sample.account)&&!state.blocked.some(b=>b.person===sample.person&&b.account===sample.account)&&!state.events.some(e=>e.id===sample.id||e.person===sample.person&&e.account===sample.account))state.events.push(sample);
+  }
+  state.mobileLoginSampleVersion=1;state.revision++;
+  return true;
+}
 function prepareMobileExamples(){
   if(state.mobileSampleVersion===1)return false;
   for(const sample of mobileExampleAccounts()){
@@ -977,7 +987,7 @@ function prepareMobileExamples(){
   state.mobileSampleVersion=1;state.revision++;
   return true;
 }
-function initialState(){return {schema:1,revision:1,mobileSampleVersion:1,reporting:reportModel.demoData(),accounts:[{id:'A',code:'CODE_A',company:'示例烘焙公司 A',amount:'8,890',status:'Assigned',coupons:'1',days:'45',frequency:'2'},{id:'B',code:'CODE_B',company:'示例餐饮公司 B',amount:'12,600',status:'Qualified',coupons:'2',days:'12',frequency:'4'},...mobileExampleAccounts()],people:['X','Y','Z'].map(id=>({id,name:id+' 好友',unionid:'ui-'+id,externalId:'wm-'+id,reachable:true,sender:'销售示例'})),events:[['X','A'],['Y','A'],['Z','A'],['Z','B']].map(([person,account],i)=>({id:'LOG-'+String(i+1).padStart(4,'0'),person,account,time:`2026-11-20T01:${String(i*10).padStart(2,'0')}:00.000Z`,source:'小程序'})),bindings:mobileExampleAccounts().map(mobileExampleBinding),blocked:[],config:{phase:'long',objectName:'EC账号登录记录',customerIdIdentity:false,cards:{market:true,manual:true,history:true,sf:true},fields:fieldDefinitions.map(f=>f.key)},tasks:[],audit:[]}}
+function initialState(){return {schema:1,revision:1,mobileSampleVersion:1,mobileLoginSampleVersion:1,reporting:reportModel.demoData(),accounts:[{id:'A',code:'CODE_A',company:'示例烘焙公司 A',amount:'8,890',status:'Assigned',coupons:'1',days:'45',frequency:'2'},{id:'B',code:'CODE_B',company:'示例餐饮公司 B',amount:'12,600',status:'Qualified',coupons:'2',days:'12',frequency:'4'},...mobileExampleAccounts()],people:['X','Y','Z'].map(id=>({id,name:id+' 好友',unionid:'ui-'+id,externalId:'wm-'+id,reachable:true,sender:'销售示例'})),events:[...([['X','A'],['Y','A'],['Z','A'],['Z','B']].map(([person,account],i)=>({id:'LOG-'+String(i+1).padStart(4,'0'),person,account,time:`2026-11-20T01:${String(i*10).padStart(2,'0')}:00.000Z`,source:'小程序'}))),...mobileExampleLogins()],bindings:mobileExampleAccounts().map(mobileExampleBinding),blocked:[],config:{phase:'long',objectName:'EC账号登录记录',customerIdIdentity:false,cards:{market:true,manual:true,history:true,sf:true},fields:fieldDefinitions.map(f=>f.key)},tasks:[],audit:[]}}
 
 function prepareDirectory(legacySaved=null){
   let changed=false;
@@ -995,10 +1005,11 @@ function prepareDirectory(legacySaved=null){
   changed=true;
   }
   for(const user of state.directory.users)if(!user.companyId){user.companyId=state.reporting.companies.find(c=>c.customerIds.includes(user.customerId))?.id;changed=true;}
-  if(state.directory.legacyVersion===1)return changed;
+  for(const company of state.reporting.companies)if(demoCompanyCodes[company.id]&&!String(company.code||'').trim()){company.code=demoCompanyCodes[company.id];changed=true;}
+  if(state.directory.legacyVersion===1){if(changed)state.revision++;return changed;}
   // Preserve saved task ledgers and user edits; append the original samples only once.
   for(const company of legacyExamples.companies)if(!state.reporting.companies.some(c=>c.id===company.id)){
-    state.reporting.companies.push({...company,code:'',customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
+    state.reporting.companies.push({...company,code:demoCompanyCodes[company.id],customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
   }
   for(const lead of legacyExamples.leads)if(!state.reporting.leads.some(l=>l.id===lead.id))state.reporting.leads.push({...lead});
   for(const contact of legacyExamples.contacts){
@@ -1151,10 +1162,11 @@ function action(b){const actor=b.actor;if(b.action==='bind-login'||b.action==='u
       try{legacySaved=JSON.parse(localStorage.getItem('xinuo.sales-relation-demo.v1'));}catch{/* Invalid old data falls back to the original samples. */}
     }
     const mobileChanged=prepareMobileExamples();
+    const mobileLoginsChanged=prepareMobileLoginExamples();
     const directoryChanged=prepareDirectory(legacySaved);
     const reportingChanged=reportModel.prepareCompanyDetails(state.reporting);
     if(reportingChanged)state.revision++;
-    dirty=prepareLoginBindings()||reportingChanged||directoryChanged||mobileChanged||!stored;
+    dirty=prepareLoginBindings()||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;

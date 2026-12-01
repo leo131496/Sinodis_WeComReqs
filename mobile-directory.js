@@ -37,10 +37,12 @@ renderDetail=function(){
   return previousAccountDetail();
 };
 function bindingModuleMarkup(){
+  if(companyId)return '<div id="company-results" aria-live="polite"></div>';
   return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="输入公司名称" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
 }
 function companyPageMarkup(){return bindingModuleMarkup()}
 function openCompanyBindings(){companyId=null;go('company')}
+function openCompanyPeople(id){companyId=id;go('company')}
 function updateCompanyQuery(value){
   companyQuery=value;companyId=null;
   document.getElementById('company-submit').disabled=!value.trim();
@@ -71,7 +73,7 @@ function renderCompanyResults(){
 function searchDirectory(){
   companyId=null;const matches=directoryMatches();
   if(companyQuery.trim()&&matches.length===1)companyId=matches[0].id;
-  renderCompanyResults();
+  go('company');
 }
 render=function(){
   previousMobileRender();
@@ -79,6 +81,7 @@ render=function(){
   if(route==='leads')document.getElementById('screen').innerHTML=linkedLeadsMarkup();
   if(route==='company'){
     document.getElementById('nav-title').textContent='查询关联';
+    if(companyId)document.getElementById('nav-left').innerHTML='<button aria-label="返回关联列表" onclick="openCompanyBindings()">‹</button>';
     document.getElementById('screen').innerHTML=companyPageMarkup();
     renderCompanyResults();
   }
@@ -94,5 +97,5 @@ async function bindDirectoryUser(id){
 document.addEventListener('click',event=>{
   const detail=event.target.closest('[data-account-detail]');if(detail)openDetail(detail.dataset.accountDetail,route==='home'?'home':'leads');
   const pending=event.target.closest('[data-bind-login]');if(pending)bindDirectoryUser(pending.dataset.bindLogin);
-  const company=event.target.closest('[data-company]');if(company){companyId=company.dataset.company;renderCompanyResults();}
+  const company=event.target.closest('[data-company]');if(company)openCompanyPeople(company.dataset.company);
 });
