@@ -3,7 +3,7 @@
 [打开 Demo](https://leo131496.github.io/Sinodis_WeComReqs/) · [手机端](https://leo131496.github.io/Sinodis_WeComReqs/#mobile) · [后台](https://leo131496.github.io/Sinodis_WeComReqs/#admin)
 
 - 侧边栏采用紧凑卡片，显示Lee、手机号15011223344、邮箱及关联账号；恢复致趣标签编辑、展开、查看更多，不显示360档案或右上角省略号。
-- 关联账号展示实际EC登录账号、CustomerID、公司名称及人工／自动关联标识，仅保留查看资料；账号资料新增unionid。
+- 关联账号展示实际EC登录账号、CustomerID、公司名称及人工／自动关联标识，仅保留查看资料；账号资料仅显示参考图的20个字段，分为公司信息、购买与订单、会员与优惠，长字段自动换行并滚动查看。
 - 公司列表支持公司名称及别名查询，标题为关联列表。人员页移除查询条件，展示姓名、手机、Customer ID、Customer Code、unionid；西诺迪斯和致趣百川补齐演示公司编码。
 - unionid为空才显示待关联；点击写入当前客户Lee的ui-X及人工关联、销售ID和名称，后台登录历史记录同步。unionid有值只显示人工／自动关联，不提供重复关联。
 - 登录历史记录在OneID后展示LeadsID，导出同步。自动关联保存匹配线索ID，旧浏览器自动补齐缺失值，保留已有操作和历史快照。

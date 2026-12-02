@@ -959,7 +959,7 @@
   ]
 }
 ;
-const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天线上下单百分比'],['frequency','近90天Frequency'],['categories','近90天购买产品一级类目数'],['brands','近90天购买品牌数'],['quantity','近90天平均件数'],['amount','近90天购买总金额'],['average','近90天购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分'],['expiringCoupons','30天内到期优惠券'],['coupons','当前可用优惠券']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
+const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天内线上下单百分比'],['frequency','近90天 Frequency'],['categories','近90天内Total购买产品一级类目数'],['brands','近90天内Total购买品牌数'],['quantity','近90天内Total购买平均件数'],['amount','近90天内Total购买总金额'],['average','近90天内Total购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分数'],['expiringCoupons','30天内到期的优惠券张数'],['coupons','当前可用优惠券张数']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
 const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
 const demoCompanyCodes={'co-xinuo':'DEMO_SINODIS','co-zhiqu':'DEMO_BESCHANNELS'};
 // Seed automatic events name their matched lead; CustomerID 41084 has two candidates.

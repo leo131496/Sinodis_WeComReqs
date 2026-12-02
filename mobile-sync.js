@@ -24,10 +24,12 @@ function openDisplaySettings(){
   if(!serverState){toast('资料尚未加载，请稍后重试。');return;}
   displaySettingsRevision=serverState.revision;displaySettingsConfig=serverState.config;
   const cfg=displaySettingsConfig;
-  openSheet('画像展示设置',`<form onsubmit="event.preventDefault();saveDisplaySettings()"><p>保存后更新当前客户画像和账号详情。</p><div class="demo-section"><h3>展示内容</h3><div class="settings-fields">${[['sf','SF Leads详情']].map(([key,label])=>`<label class="settings-check"><input type="checkbox" id="mobile-card-${key}" ${cfg.cards[key]?'checked':''}>${label}</label>`).join('')}</div></div><div class="demo-section"><h3>账号详情字段</h3><div class="settings-fields">${serverState.fieldDefinitions.map(f=>`<label class="settings-check"><input type="checkbox" name="mobile-field" value="${f.key}" ${cfg.fields.includes(f.key)?'checked':''} ${f.required?'disabled':''}><span>${esc(f.label)}${f.required?'（必选）':''}</span></label>`).join('')}</div></div><button class="primary wide" id="save-mobile-config">保存展示设置</button><button type="button" class="secondary wide" onclick="openDemo()">返回演示设置</button></form>`);
+  // Retain legacy field keys in saved settings without offering removed profile fields.
+  const visibleFields=serverState.fieldDefinitions.filter(f=>!['customerid','code','status','channel','sales'].includes(f.key));
+  openSheet('画像展示设置',`<form onsubmit="event.preventDefault();saveDisplaySettings()"><p>保存后更新当前客户画像和账号详情。</p><div class="demo-section"><h3>账号详情字段</h3><div class="settings-fields">${visibleFields.map(f=>`<label class="settings-check"><input type="checkbox" name="mobile-field" value="${f.key}" ${cfg.fields.includes(f.key)?'checked':''} ${f.required?'disabled':''}><span>${esc(f.label)}${f.required?'（必选）':''}</span></label>`).join('')}</div></div><button class="primary wide" id="save-mobile-config">保存展示设置</button><button type="button" class="secondary wide" onclick="openDemo()">返回演示设置</button></form>`);
 }
 async function saveDisplaySettings(){
-  const config={...displaySettingsConfig,cards:{...displaySettingsConfig.cards,...Object.fromEntries(['sf'].map(key=>[key,document.getElementById('mobile-card-'+key).checked]))},fields:[...document.querySelectorAll('input[name=mobile-field]:checked')].map(input=>input.value)};
+  const config={...displaySettingsConfig,cards:{...displaySettingsConfig.cards},fields:[...displaySettingsConfig.fields.filter(key=>['customerid','code','status','channel','sales'].includes(key)),...[...document.querySelectorAll('input[name=mobile-field]:checked')].map(input=>input.value)]};
   if(await mobileAction({action:'config',revision:displaySettingsRevision,config})){closeSheet();route='home';render();toast('画像展示设置已保存。');}
 }
 refreshState().then(()=>{if(new URLSearchParams(location.search).get('settings')==='1'&&serverState)openDisplaySettings()});setInterval(()=>{if(!document.hidden)refreshState()},1500);window.addEventListener('focus',refreshState);

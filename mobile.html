@@ -4,7 +4,7 @@
 .profile-tabs button{background:none;border:0;font-size:13px;padding:13px 0 10px;color:#7f909d;min-height:44px}.profile-tabs button.active{color:var(--orange-deep);border-bottom:3px solid var(--orange);font-weight:600}
 .card-title{padding:0 14px;min-height:50px}.card-title .card-toggle{display:flex;align-items:center;gap:8px;flex:1;min-height:50px;margin:0;padding:0;text-align:left;color:#344553;font-size:14px;font-weight:600}.card-toggle .chevron{margin-left:auto;color:#98a6af;font-size:17px;transition:transform .15s}.card-toggle[aria-expanded=true] .chevron{transform:rotate(90deg)}.card-title>button:not(.card-toggle){margin-left:8px;min-height:44px}.card-body[hidden]{display:none}.card-body .card-sub{margin:0 14px 12px}.account-open{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;min-height:44px;text-align:left;background:none;border:0}.account-open:after{content:'›';color:#9caab3;font-size:20px}.account-open:active,.card-toggle:active{opacity:.65}
 .settings-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.sheet .settings-check{display:flex;align-items:flex-start;gap:7px;line-height:1.6;margin:0;padding:7px 0}.settings-check input{flex-shrink:0;margin-top:4px;accent-color:#b86600}@media(max-width:360px){.settings-fields{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="./mobile-directory.css?v=dfbe5191ab78"></head><body>
+</style><link rel="stylesheet" href="./mobile-directory.css?v=537c865ab631"></head><body>
 <div class="shell"><nav class="nav" aria-label="页面导航"><span id="nav-left"></span><strong id="nav-title">客户画像</strong><span aria-hidden="true"></span></nav><main class="screen" id="screen" tabindex="0" aria-label="手机端内容"></main><footer class="bottom-bar" id="bottom"></footer>
 <div id="overlay" class="sheet-overlay" hidden onclick="if(event.target===this)closeSheet()"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-heading" id="sheet"><div class="sheet-handle"></div><div class="sheet-title"><h2 id="sheet-heading"></h2><button class="close" aria-label="关闭弹层" onclick="closeSheet()">×</button></div><div class="sheet-body" id="sheet-body"></div></section></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
 <script>
@@ -21,7 +21,33 @@ const personLabel=p=>p==='X'?'Lee':p+' 好友';
 function renderHome(){return '<p class="empty">正在加载客户画像…</p>'}
 function fieldRows(rows){return rows.map(([k,v])=>`<div class="field"><span>${k}</span><strong>${v}</strong></div>`).join('')}
 function group(title,rows){return `<section class="detail-group"><h2>${title}</h2>${fieldRows(rows)}</section>`}
-function renderDetail(){const a=detailAccount,d=info[a];return `${group('账号概要',[['公司',d.company],['CustomerID',a],['unionid',esc(currentAccountUnionid(a))],['SF Customer Code',d.code],['客户状态','Active'],['客户渠道','DS'],['销售人','销售示例'],['SF线索状态',d.status]])}${group('购买与订单',[['最近一次购买距今天数',d.days+'天'],['最近一次购买渠道','线上'],['是否14天未下单',a==='A'?'是':'否'],['近90天线上下单百分比','34.00%'],['近90天Frequency',d.frequency],['近90天购买产品一级类目数','4'],['近90天购买品牌数','4'],['近90天平均件数','2'],['近90天购买总金额','¥'+d.amount],['近90天购买平均金额',a==='A'?'¥3,029':'¥3,150']])}${group('会员与优惠',[['是否符合会员资格','是'],['入会时间','2026-09-05'],['距离升级还需消费金额','¥100,000'],['距离保级还需消费金额','¥20,000'],['总积分','0'],['30天内到期积分','0'],['30天内到期优惠券','1张'],['当前可用优惠券',d.coupons+'张']])}${group('SF Leads',[['所属公司',d.company],['客户类别',a==='A'?'Bakery':'Restaurant'],['省 / 市','上海 / 上海'],['是否粉丝','是'],['是否已注册','是']])}<p class="note">账号相关联系人的资料按配置与访问权限展示，不自动认定为当前微信好友的个人信息。</p><p class="page-end">以上为设计演示数据</p>`}
+function renderDetail(){
+  const a=detailAccount,d=info[a];
+  return `${group('公司信息',[
+    ['公司',esc(d.company)],
+    ['SF线索状态',esc(d.status)]
+  ])}${group('购买与订单',[
+    ['是否14天未下单',a==='A'?'是':'否'],
+    ['最近一次购买距今天数',d.days+'天'],
+    ['最近一次购买渠道','线上'],
+    ['近90天内线上下单百分比','34.00%'],
+    ['近90天 Frequency',d.frequency],
+    ['近90天内Total购买产品一级类目数','4'],
+    ['近90天内Total购买品牌数','4'],
+    ['近90天内Total购买平均件数','2'],
+    ['近90天内Total购买总金额','¥'+d.amount],
+    ['近90天内Total购买平均金额',a==='A'?'¥3,029':'¥3,150']
+  ])}${group('会员与优惠',[
+    ['是否符合会员资格','是'],
+    ['入会时间','2026-09-05'],
+    ['距离升级还需消费金额','¥100,000'],
+    ['距离保级还需消费金额','¥20,000'],
+    ['总积分','0'],
+    ['30天内到期积分数','0'],
+    ['当前可用优惠券张数',d.coupons+'张'],
+    ['30天内到期的优惠券张数','1张']
+  ])}<p class="page-end">以上为设计演示数据</p>`;
+}
 function eventTime(i){return `2026-11-20 ${String(9+Math.floor(i/6)).padStart(2,'0')}:${String(i%6*10).padStart(2,'0')}`}
 
 
@@ -52,4 +78,4 @@ function updateAudience(){chosenAccounts=accounts.filter(a=>document.getElementB
 function renderAudience(){const el=document.getElementById('audience');if(!el)return;const result=audienceFor(chosenAccounts);el.innerHTML=`<div class="audience-total">${result.length} 位候选好友</div>`+(result.length?result.map(r=>`<div class="audience-row"><strong>${r.person} 好友</strong><small>命中账号 ${r.hits.join('、')}</small></div>`).join(''):'<p class="demo-hint">请至少选择一个账号。</p>')}
 function resetDemo(){init();collapsedCards.clear();selected='X';phase='long';route='home';chosenAccounts=['A'];render();openDemo();toast('已恢复初始示例。')}
 init();render();window.NicoDemo={snapshot:()=>({phase,selected,route,events:[...events],bindings:[...bindings],market:marketFor(selected),manualOnly:manualFor(selected),audience:audienceFor(chosenAccounts)})};
-</script><script src="./report-model.js?v=dfbe5191ab78"></script><script src="./static-api.js?v=dfbe5191ab78"></script><script src="./mobile-sync.js?v=dfbe5191ab78"></script><script src="./mobile-directory.js?v=dfbe5191ab78"></script></body></html>
+</script><script src="./report-model.js?v=537c865ab631"></script><script src="./static-api.js?v=537c865ab631"></script><script src="./mobile-sync.js?v=537c865ab631"></script><script src="./mobile-directory.js?v=537c865ab631"></script></body></html>
