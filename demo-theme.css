@@ -1,0 +1,168 @@
+:root {
+  --bg: #eff4f9;
+  --surface: #fff;
+  --soft: #f5f7fa;
+  --ink: #2b3d4f;
+  --text: #405265;
+  --muted: #617485;
+  --line: #dbe3eb;
+  --orange: #bc5600;
+  --orange-deep: #974500;
+  --pale: #fff2e5;
+  --blue: #28739b;
+  --green: #256a55;
+  --red: #a03e36;
+  --radius: 6px;
+  --control-height: 36px;
+  --page-font: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.demo-page {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 var(--page-font);
+}
+
+.demo-page :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.demo-page :is([data-zq-button], .zq-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: var(--control-height);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 13px/1.4 var(--page-font);
+  cursor: pointer;
+}
+
+.demo-page :is([data-zq-button], .zq-button):enabled:hover {
+  background: var(--soft);
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary):enabled:hover {
+  background: var(--orange-deep);
+  border-color: var(--orange-deep);
+}
+
+.demo-page :is([data-zq-button], .zq-button):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text) {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text):enabled:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.demo-page :is(input[type="search"], input[type="date"], select, textarea) {
+  min-height: var(--control-height);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.demo-page :is(#reset-dialog, #dialog, .sheet) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.demo-page :is(.portrait-card, .associated-card, .company-choice, .company-person, .company-search, .detail-group, .panel, .report-metrics) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.demo-page .tag { border-radius: 4px; white-space: nowrap; }
+.demo-page .tag:is(.automatic, .success) { background: #eaf5ef; color: var(--green); }
+.demo-page .tag:is(.manual, .blue) { background: #eaf2fb; color: #315c88; }
+.demo-page .tag:is(.pending, .orange) { background: var(--pale); color: var(--orange-deep); }
+.demo-page .tag.gray { background: #eef2f5; color: var(--muted); }
+.demo-page .tag.red { background: #fbeeea; color: var(--red); }
+
+.preview-page .demo-header,
+.reporting :is(.sidebar, .topbar),
+.mobile-page .nav {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.preview-page .demo-brand { color: var(--ink); }
+.preview-page .demo-brand span,
+.preview-page .demo-tab { color: var(--muted); }
+.preview-page .demo-tab[aria-selected="true"] {
+  border-bottom-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+.preview-page .demo-panel iframe { background: var(--bg); }
+.preview-page #reset-dialog #reset-confirm { background: var(--orange); border-color: var(--orange); }
+.preview-page #reset-dialog #reset-confirm:enabled:hover { background: var(--orange-deep); }
+
+.mobile-page .shell { background: var(--bg); border-color: var(--line); }
+.mobile-page .screen { background: var(--bg); }
+.mobile-page .portrait-card { margin-bottom: 12px; }
+.mobile-page :is(.portrait-identity, .portrait-contact, .associated-heading, .linked-entry + .linked-entry) { border-color: var(--line); }
+.mobile-page :is(.portrait-identity h1, .portrait-facts dt, .portrait-tags-heading h2, .associated-heading h2, .directory-heading strong, .binding-list-title h2) { color: var(--ink); }
+.mobile-page :is(.portrait-facts dd, .linked-codes .field strong) { color: var(--text); }
+.mobile-page :is(.field span, .associated-heading h2 span, .binding-list-title span, .company-choice small) { color: var(--muted); }
+.mobile-page :is(.portrait-identity h1, .associated-heading h2) { font-weight: 600; }
+.mobile-page :is(.link, .company-choice > span:last-child) { color: var(--blue); }
+.mobile-page .portrait-tag-list span:not(.no-tags) { background: var(--soft); color: var(--text); }
+.mobile-page .company-search .search-row button { flex-basis: 72px; }
+.mobile-page .sheet-title { background: var(--soft); border-bottom: 1px solid var(--line); }
+
+.reporting .sidebar { color: var(--muted); border-right: 1px solid var(--line); }
+.reporting .brand { color: var(--ink); }
+.reporting .brand span,
+.reporting .sidebar-bottom p { color: var(--muted); }
+.reporting .sidebar-bottom { border-color: var(--line); }
+.reporting .sidebar nav button { color: var(--text); }
+.reporting .sidebar nav button:hover { background: var(--soft); }
+.reporting .sidebar nav button.active {
+  background: var(--pale);
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+
+.reporting .report-filters,
+.reporting .report-data th,
+.reporting #login-history-list th:last-child { background: var(--soft); }
+.reporting .report-filters label,
+.reporting .report-data th { color: var(--text); }
+.reporting .report-data th { font-size: 12px; font-weight: 600; }
+.reporting .report-data td { padding-block: 14px; }
+.reporting .report-pagination button[aria-current="page"] {
+  border-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+@media (max-width: 850px) {
+  .reporting .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+}
