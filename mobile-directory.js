@@ -42,7 +42,7 @@ function linkedEntriesMarkup(){
   return `<div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无登录过的 EC 账号</p>'}</div>`;
 }
 function linkedLeadsMarkup(){
-  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>关联账号 <span>${associatedEntries().length}</span></h2><button class="link" id="associate-open" onclick="openCompanyBindings()">查询关联</button></header><div id="linked-list" aria-live="polite">${linkedEntriesMarkup()}</div></section>`;
+  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>关联账号 <span>${associatedEntries().length}</span></h2><button class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite">${linkedEntriesMarkup()}</div></section>`;
 }
 renderHome=function(){return portraitMarkup()+linkedLeadsMarkup();};
 renderDetail=function(){
@@ -94,7 +94,7 @@ render=function(){
   if(!serverState||!serverState.people.find(p=>p.id===selected)?.reachable)return;
   if(route==='leads')document.getElementById('screen').innerHTML=linkedLeadsMarkup();
   if(route==='company'){
-    document.getElementById('nav-title').textContent='查询关联';
+    document.getElementById('nav-title').textContent='绑定关系';
     if(companyId)document.getElementById('nav-left').innerHTML='<button aria-label="返回关联列表" onclick="openCompanyBindings()">‹</button>';
     document.getElementById('screen').innerHTML=companyPageMarkup();
     renderCompanyResults();
