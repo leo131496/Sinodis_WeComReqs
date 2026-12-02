@@ -128,9 +128,9 @@
 .mobile-page .screen { background: var(--bg); }
 .mobile-page .portrait-card { margin-bottom: 12px; }
 .mobile-page :is(.portrait-identity, .portrait-contact, .associated-heading, .linked-entry + .linked-entry) { border-color: var(--line); }
-.mobile-page :is(.portrait-identity h1, .portrait-facts dt, .portrait-tags-heading h2, .associated-heading h2, .directory-heading strong, .binding-list-title h2) { color: var(--ink); }
+.mobile-page :is(.portrait-identity h1, .portrait-facts dt, .portrait-tags-heading h2, .associated-heading h2, .directory-heading strong) { color: var(--ink); }
 .mobile-page :is(.portrait-facts dd, .linked-codes .field strong) { color: var(--text); }
-.mobile-page :is(.field span, .associated-heading h2 span, .binding-list-title span, .company-choice small) { color: var(--muted); }
+.mobile-page :is(.field span, .associated-heading h2 span, .company-choice small) { color: var(--muted); }
 .mobile-page :is(.portrait-identity h1, .associated-heading h2) { font-weight: 600; }
 .mobile-page :is(.link, .company-choice > span:last-child) { color: var(--blue); }
 .mobile-page .portrait-tag-list span:not(.no-tags) { background: var(--soft); color: var(--text); }

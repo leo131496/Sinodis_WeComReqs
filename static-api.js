@@ -1147,6 +1147,7 @@ function action(b){const actor=b.actor;if(b.action==='profile-tags'){
     setLoginBinding(record,'manual',customer.unionid);
   }else{
     if(actor==='企微销售')fail('请在后台解除绑定',403);
+    if(record.bindingStatus==='automatic')fail('自动关联记录不能解绑',409);
     if(!String(record.unionid||'').trim())return view();
     setLoginBinding(record,'pending');
   }
@@ -1169,6 +1170,7 @@ function action(b){const actor=b.actor;if(b.action==='profile-tags'){
     record.customerId=user.customerId;record.leadId=lead.id;
     syncLeadPeople(lead.id);
   }else{
+    if(record.bindingStatus==='automatic')fail('自动关联记录不能解绑',409);
     if(!record.leadId)return view();
     const leadId=record.leadId;
     record.customerId=null;record.leadId=null;

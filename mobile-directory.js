@@ -1,12 +1,13 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousMobileRender=render,previousAccountDetail=renderDetail;
-let companyQuery='',companyId=null;
+let companyQuery='',companyId=null,companySearched=false;
 let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
 const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
 const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
 const directoryFields=rows=>rows.map(([label,value])=>`<div class="field"><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('');
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
+const isPendingBinding=record=>Boolean(record)&&!String(record.unionid||'').trim();
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
   const name=personLabel(selected),phone=selected==='X'?'15011223344':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
@@ -26,40 +27,51 @@ async function saveProfileTags(){
 function associatedEntries(){
   if(!serverState)return [];
   const customer=serverState.people.find(p=>p.id===selected);
-  return marketFor(selected).map(id=>{
+  const manualRecords=new Map(serverState.directory.records
+    .filter(record=>record.bindingStatus==='manual'&&record.unionid===customer?.unionid)
+    .map(record=>[record.id,record]));
+  const manualEntries=serverState.directory.users.filter(user=>manualRecords.has(user.id)).map(user=>{
+    const record=manualRecords.get(user.id),company=directoryCompany(user);
+    return {key:'directory:'+user.id,customerId:user.customerId,personName:user.name,phone:user.phone,
+      company:company?.name,companyCode:company?.code,unionid:record.unionid,bindingStatus:'manual',boundAt:record.bindingUpdatedAt||''};
+  }).sort((a,b)=>b.boundAt.localeCompare(a.boundAt));
+  const loginEntries=marketFor(selected).map(id=>{
     const account=serverState.accounts.find(a=>a.id===id);
-    const manual=serverState.relations.some(r=>r.person===selected&&r.account===id&&r.manual)||serverState.directory.records.some(r=>r.customerId===id&&r.unionid===customer?.unionid&&r.bindingStatus==='manual');
-    return {customerId:id,company:account?.company||'',unionid:customer?.unionid||'',bindingStatus:manual?'manual':'automatic'};
+    const manual=serverState.relations.some(r=>r.person===selected&&r.account===id&&r.manual)||
+      manualEntries.some(entry=>entry.customerId===id&&entry.companyCode===account?.code);
+    return {key:id,customerId:id,company:account?.company,bindingStatus:manual?'manual':'automatic'};
   });
+  return [...manualEntries,...loginEntries];
 }
-function currentAccountUnionid(id){return associatedEntries().find(entry=>entry.customerId===id)?.unionid||'—';}
 function linkedEntryMarkup(entry){
-  const a=entry.customerId;
-  return `<article class="linked-entry" data-linked-account="${esc(a)}"><div class="directory-heading"><strong>EC登录账号 ${esc(a)}</strong><span class="tag ${entry.bindingStatus}">${bindingLabels[entry.bindingStatus]}</span></div><div class="linked-codes">${directoryFields([['CustomerID',a],['公司名称',entry.company||'—']])}</div><div class="directory-actions"><button data-zq-button="text" class="link" data-account-detail="${esc(a)}">查看资料</button></div></article>`;
-}
-function linkedEntriesMarkup(){
-  const entries=associatedEntries();
-  return `<div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无登录过的 EC 账号</p>'}</div>`;
+  const title=entry.personName?(entry.customerId?'EC账号 '+entry.customerId:entry.personName):'EC登录账号 '+entry.customerId;
+  const fields=[['CustomerID',entry.customerId||'—'],['公司名称',entry.company||'—']];
+  if(entry.personName&&entry.customerId)fields.unshift(['姓名',entry.personName]);
+  return `<article class="linked-entry" data-linked-account="${esc(entry.key)}"><div class="directory-heading"><strong>${esc(title)}</strong><span class="tag ${entry.bindingStatus}">${bindingLabels[entry.bindingStatus]}</span></div><div class="linked-codes">${directoryFields(fields)}</div><div class="directory-actions"><button data-zq-button="text" class="link" data-account-detail="${esc(entry.key)}">查看资料</button></div></article>`;
 }
 function linkedLeadsMarkup(){
-  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>绑定账号 <span>${associatedEntries().length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite">${linkedEntriesMarkup()}</div></section>`;
+  const entries=associatedEntries();
+  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>绑定账号 <span>${entries.length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite"><div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无绑定账号</p>'}</div></div></section>`;
 }
 renderHome=function(){return portraitMarkup()+linkedLeadsMarkup();};
 renderDetail=function(){
-  if(!associatedEntries().some(entry=>entry.customerId===detailAccount))return '<p class="empty">暂无该账号的登录记录</p>';
+  const entry=associatedEntries().find(item=>item.key===detailAccount);
+  if(!entry)return '<p class="empty">暂无该账号的资料</p>';
+  if(entry.personName){
+    return `<section class="detail-group"><h2>绑定资料</h2>${directoryFields([['姓名',entry.personName],['手机号码',entry.phone],['Customer ID',entry.customerId],['公司名称',entry.company],['unionid',entry.unionid],['绑定状态',bindingLabels[entry.bindingStatus]]])}</section>`;
+  }
   return previousAccountDetail();
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';
   return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="输入公司名称" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
 }
-function companyPageMarkup(){return bindingModuleMarkup()}
-function openCompanyBindings(){companyId=null;go('company')}
+function openCompanyBindings(){companyQuery='';companySearched=false;openCompanyPeople(null)}
 function openCompanyPeople(id){companyId=id;go('company')}
 function updateCompanyQuery(value){
-  companyQuery=value;companyId=null;
+  companyQuery=value;companySearched=false;
   document.getElementById('company-submit').disabled=!value.trim();
-  if(value.trim())document.getElementById('company-results').innerHTML='';else renderCompanyResults();
+  document.getElementById('company-results').replaceChildren();
 }
 function directoryMatches(){
   const keyword=companyQuery.trim().normalize('NFKC').toLowerCase();
@@ -71,22 +83,17 @@ function renderCompanyResults(){
   if(!serverState){el.innerHTML='<p class="empty">资料尚未加载，请稍后重试。</p>';return;}
   const company=serverState.reporting.companies.find(c=>c.id===companyId);
   if(!company){
-    const matches=directoryMatches(),visible=matches;
-    el.innerHTML=`<div class="binding-list-title"><h2>关联列表</h2><span>${matches.length} 家公司</span></div>`+
-      (visible.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||`<p class="empty">${companyQuery.trim()?'未找到匹配公司，请核对公司名称。':'暂无公司信息。'}</p>`)+
-      '';
+    if(!companySearched)return;
+    el.innerHTML=directoryMatches().map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对公司名称。</p>';
     return;
   }
-  const users=serverState.directory.users.filter(user=>user.companyId===company.id);
-  el.innerHTML=users.map(user=>{
-    const record=directoryRecord(user.id),pending=!String(record.unionid||'').trim();
-    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong>${pending?`<button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button>`:`<span class="tag ${record.bindingStatus}">${bindingLabels[record.bindingStatus]}</span>`}</div>${directoryFields([['手机号码',user.phone],['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid',record.unionid||'—']])}</article>`;
-  }).join('')||'<p class="empty">该公司暂无用户信息。</p>';
+  const users=serverState.directory.users.filter(user=>user.companyId===company.id&&isPendingBinding(directoryRecord(user.id)));
+  el.innerHTML=users.map(user=>`<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields([['手机号码',user.phone],['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']])}</article>`).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
 }
 function searchDirectory(){
-  companyId=null;const matches=directoryMatches();
-  if(companyQuery.trim()&&matches.length===1)companyId=matches[0].id;
-  go('company');
+  if(!companyQuery.trim())return;
+  companySearched=true;
+  renderCompanyResults();
 }
 render=function(){
   const screen=document.getElementById('screen'),scrollTop=screen.scrollTop;
@@ -95,23 +102,39 @@ render=function(){
   if(route==='leads')document.getElementById('screen').innerHTML=linkedLeadsMarkup();
   if(route==='company'){
     document.getElementById('nav-title').textContent='绑定关系';
-    if(companyId)document.getElementById('nav-left').innerHTML='<button aria-label="返回关联列表" onclick="openCompanyBindings()">‹</button>';
-    document.getElementById('screen').innerHTML=companyPageMarkup();
+    if(companyId)document.getElementById('nav-left').innerHTML='<button aria-label="返回公司查询" onclick="openCompanyPeople(null)">‹</button>';
+    document.getElementById('screen').innerHTML=bindingModuleMarkup();
     renderCompanyResults();
   }
   window.mountDemoButtons?.(screen);
   screen.scrollTop=scrollTop;
 };
-async function bindDirectoryUser(id){
-  const record=directoryRecord(id);if(!record||String(record.unionid||'').trim()||mobilePending)return;
-  const buttons=[...document.querySelectorAll('[data-bind-login]')];buttons.forEach(button=>button.disabled=true);
-  const sales=serverState.currentSales,customer=serverState.people.find(p=>p.id===selected);
-  const result=await mobileAction({action:'bind-login',id,person:selected,bindingVersion:record.bindingVersion,binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
-  if(result)toast('人工关联已保存，后台登录历史记录已同步。');
-  else buttons.forEach(button=>button.disabled=false);
+function confirmDirectoryBinding(id){
+  const record=directoryRecord(id),user=serverState?.directory.users.find(item=>item.id===id);
+  if(!user||!isPendingBinding(record)||mobilePending)return;
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>确认将「${esc(user.name)}」关联到当前客户「${esc(personLabel(selected))}」吗？</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+}
+async function bindDirectoryUser(form){
+  if(mobilePending)return;
+  const {id,version,person}=form.dataset;
+  const sales=serverState.currentSales,customer=serverState.people.find(item=>item.id===person);
+  const sheet=document.getElementById('sheet');
+  const buttons=sheet.querySelectorAll('button');
+  sheet.setAttribute('aria-busy','true');
+  buttons.forEach(button=>button.disabled=true);
+  try{
+    const result=await mobileAction({action:'bind-login',id,person,bindingVersion:Number(version),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
+    if(!result)return;
+  }finally{
+    sheet.removeAttribute('aria-busy');
+    buttons.forEach(button=>button.disabled=false);
+  }
+  closeSheet();
+  document.getElementById('screen').focus({preventScroll:true});
+  toast('关联成功');
 }
 document.addEventListener('click',event=>{
   const detail=event.target.closest('[data-account-detail]');if(detail)openDetail(detail.dataset.accountDetail,route==='home'?'home':'leads');
-  const pending=event.target.closest('[data-bind-login]');if(pending)bindDirectoryUser(pending.dataset.bindLogin);
+  const pending=event.target.closest('[data-bind-login]');if(pending)confirmDirectoryBinding(pending.dataset.bindLogin);
   const company=event.target.closest('[data-company]');if(company)openCompanyPeople(company.dataset.company);
 });
