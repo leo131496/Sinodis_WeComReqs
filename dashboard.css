@@ -20,3 +20,9 @@
 
 #login-history-list table{min-width:1540px}#login-history-list th,#login-history-list td{white-space:nowrap}#login-binding-error{color:#ad4a3c;min-height:20px}
 #login-history-list th,#login-history-list td{padding:9px 10px;height:44px}#login-history-list th:last-child,#login-history-list td:last-child{position:sticky;right:0;background:white;box-shadow:-1px 0 0 #e6edf2;text-align:center;min-width:64px}#login-history-list th:last-child{background:#f4f7fa}#login-history-list .relation-action{min-height:30px;padding:3px 8px}
+
+.report-filters.company-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.company-filters label{min-width:0}.company-filters input[type=search],.company-filters select{width:100%;min-width:0;max-width:100%}
+.company-filters .report-filter-actions{margin-left:0;justify-content:flex-end;flex-wrap:wrap}.company-filters #report-error{grid-column:1/-1}
+@media(max-width:1150px){.report-filters.company-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.report-filters.company-filters{grid-template-columns:minmax(0,1fr)}.company-filters .report-filter-actions{justify-content:flex-start}}

@@ -25,7 +25,7 @@
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=0d4c6eb90d34"></script><script src="./static-api.js?v=0d4c6eb90d34"></script><script>
+<script src="./report-model.js?v=7faf0e2e433e"></script><script src="./static-api.js?v=7faf0e2e433e"></script><script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
   try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
@@ -45,7 +45,7 @@ function showTab(name){
   let frame=panel.querySelector('iframe');
   if(!frame){
     frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台'})[active];
-    const target=new URL('./'+active+'.html?v='+"0d4c6eb90d34",location.href),query=new URLSearchParams(location.search);
+    const target=new URL('./'+active+'.html?v='+"7faf0e2e433e",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
       if(query.get('settings')==='1')target.searchParams.set('settings','1');

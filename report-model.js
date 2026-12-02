@@ -6,19 +6,27 @@
   const leadPeople=lead=>lead.unlinked?[]:Array.isArray(lead.unionids)?unique(lead.unionids):lead.unionid?[lead.unionid]:[];
   const hasCompanyCode=company=>String(company.code??'').trim()!=='';
   const companyFields=['customerStatus','companyStatus','owner','channel'];
+  const customerStatusValues=['Active','Sleep','Dead'];
   function prepareCompanyDetails(directory){
     let changed=false;
     for(const company of directory.companies){
       const match=/^COMPANY_([A-L])$/.exec(company.id||'');
       if(!match||company.code!=='CODE_'+match[1])continue;
       const i=match[1].charCodeAt(0)-65;
-      const example={customerStatus:i%3===2?'潜在客户':'正式客户',companyStatus:i===11?'停用':'正常',owner:['销售示例','张敏','李晨'][i%3],channel:['烘焙','餐饮','经销商','酒店','零售','经销商','餐饮','经销商','餐饮','零售','餐饮','烘焙'][i]};
+      const example={customerStatus:customerStatusValues[Math.floor(i/3)%3],companyStatus:i===11?'停用':'正常',owner:['销售示例','张敏','李晨'][i%3],channel:['烘焙','餐饮','经销商','酒店','零售','经销商','餐饮','经销商','餐饮','零售','餐饮','烘焙'][i]};
       for(const field of companyFields)if(company[field]===undefined){company[field]=example[field];changed=true;}
     }
     // Add missing display fields without rebuilding saved recipients or delivery results.
     for(const task of directory.tasks)for(const company of task.ledger?.companies||[]){
       const source=directory.companies.find(c=>c.id===company.id&&c.code===company.code);
       for(const field of companyFields)if(company[field]===undefined&&source?.[field]!==undefined){company[field]=source[field];changed=true;}
+    }
+    // Replace only the obsolete seed labels; keep edited attributes and historical delivery facts.
+    for(const company of [...directory.companies,...directory.tasks.flatMap(task=>task.ledger?.companies||[])]){
+      const match=/^COMPANY_([A-L])$/.exec(company.id||'');
+      if(!match||company.code!=='CODE_'+match[1])continue;
+      const i=match[1].charCodeAt(0)-65;
+      if(company.customerStatus===(i%3===2?'潜在客户':'正式客户')){company.customerStatus=customerStatusValues[Math.floor(i/3)%3];changed=true;}
     }
     return changed;
   }
@@ -153,6 +161,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage};
+  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);
