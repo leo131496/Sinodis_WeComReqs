@@ -1044,8 +1044,8 @@ function prepareLoginBindings(){
     if(record.bindingStatus===undefined){
       const automatic=record.leadId&&state.events.some(e=>e.account===user?.customerId&&state.people.find(p=>p.id===e.person)?.unionid===user?.unionid);
       record.bindingStatus=record.leadId?(automatic?'automatic':'manual'):'pending';
-      record.salesUserId=record.leadId?demoSalesUser.userId:null;
-      record.salesUserName=record.leadId?demoSalesUser.userName:null;
+      record.salesUserId=record.bindingStatus==='manual'?demoSalesUser.userId:null;
+      record.salesUserName=record.bindingStatus==='manual'?demoSalesUser.userName:null;
       record.bindingVersion=1;record.bindingUpdatedAt=record.modifiedAt||null;changed=true;
     }
     // Migrate the association identifier once; retain source person identities and prior unbinds.
@@ -1053,7 +1053,12 @@ function prepareLoginBindings(){
     const normalized=String(record.unionid||'').trim();
     if(normalized!==record.unionid){record.unionid=normalized;changed=true;}
     const status=normalized?(record.bindingStatus==='manual'?'manual':'automatic'):'pending';
-    if(record.bindingStatus!==status){record.bindingStatus=status;if(status==='pending'){record.salesUserId=null;record.salesUserName=null;}record.bindingVersion++;changed=true;}
+    if(record.bindingStatus!==status){record.bindingStatus=status;record.bindingVersion++;changed=true;}
+    if(status!=='manual'&&(record.salesUserId!==null||record.salesUserName!==null)){
+      record.salesUserId=null;
+      record.salesUserName=null;
+      changed=true;
+    }
   }
   if(changed)state.revision++;
   return changed;
@@ -1078,7 +1083,7 @@ function prepareAssociationExamples(){
     const record=state.directory.records.find(r=>r.id===id),user=state.directory.users.find(u=>u.id===id);
     if(!record||!user?.unionid||record.version!==1||record.bindingVersion!==1||record.bindingUpdatedAt!==(record.modifiedAt||null)||record.unionid&&record.unionid!==user.unionid)continue;
     if(!automaticLoginLead(record))continue;
-    record.unionid=user.unionid;record.bindingStatus='automatic';record.salesUserId=demoSalesUser.userId;record.salesUserName=demoSalesUser.userName;record.bindingVersion++;
+    record.unionid=user.unionid;record.bindingStatus='automatic';record.salesUserId=null;record.salesUserName=null;record.bindingVersion++;
   }
   state.associationSampleVersion=1;state.revision++;
   return true;
@@ -1113,8 +1118,8 @@ function setLoginBinding(record,status,unionid){
   }
   record.unionid=associationId;
   record.bindingStatus=status;
-  record.salesUserId=status==='pending'?null:demoSalesUser.userId;
-  record.salesUserName=status==='pending'?null:demoSalesUser.userName;
+  record.salesUserId=status==='manual'?demoSalesUser.userId:null;
+  record.salesUserName=status==='manual'?demoSalesUser.userName:null;
   record.bindingVersion++;record.bindingUpdatedAt=new Date().toISOString();
 }
 
