@@ -112,7 +112,7 @@ render=function(){
 function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=serverState?.directory.users.find(item=>item.id===id);
   if(!user||!isPendingBinding(record)||mobilePending)return;
-  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>确认将「${esc(user.name)}」关联到当前客户「${esc(personLabel(selected))}」吗？</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>请确认是否和【${esc(user.name)}】进行建联</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
 }
 async function bindDirectoryUser(form){
   if(mobilePending)return;

@@ -38,6 +38,9 @@ body{min-height:0}
 
 .detail-group .field{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(72px,1fr);gap:12px}.detail-group .field span,.detail-group .field strong{max-width:none;min-width:0;overflow-wrap:anywhere}
 
+.sheet-overlay:has(.directory-confirm){align-items:center;padding:16px}
+.sheet:has(.directory-confirm){width:min(100%,340px);border-radius:12px}
+.sheet:has(.directory-confirm) .sheet-handle{display:none}
 .directory-confirm{padding-top:16px}
-.directory-confirm p{color:var(--text);font-size:14px}
+.directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere}
 .directory-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
