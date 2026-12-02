@@ -15,7 +15,7 @@ function companyFilterForm(){
   const fields=[['owner','归属人','report-owner'],['customerStatus','客户状态','report-customer-status'],['companyStatus','公司状态','report-company-status'],['channel','客户渠道','report-channel']];
   const selects=fields.map(([key,label,id])=>{
     const options=key==='customerStatus'?ReportModel.customerStatusValues:[...new Set(companies.map(c=>c[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
-    return `<label>${label}<select id="${id}"><option value="">全部${label}</option>${options.map(value=>`<option value="${esc(value)}" ${f[key]===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label>`;
+    return `<label>${label}${key==='owner'?'（企微群发任务中的所属成员）':''}<select id="${id}"><option value="">全部${label}</option>${options.map(value=>`<option value="${esc(value)}" ${f[key]===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label>`;
   }).join('');
   return `<form class="report-filters company-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>公司名称<input id="report-keyword" type="search" placeholder="搜索公司名称" value="${esc(f.keyword)}"></label><label>Customer Code<input id="report-company-code" type="search" placeholder="输入 Customer Code" value="${esc(f.customerCode)}"></label><label>是否发送<select id="report-status"><option value="">全部状态</option><option value="sent" ${f.status==='sent'?'selected':''}>已发送</option><option value="unsent" ${f.status==='unsent'?'selected':''}>未发送</option></select></label>${selects}<div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>`;
 }
