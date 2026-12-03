@@ -1143,7 +1143,7 @@ function action(b){const actor=b.actor;if(b.action==='profile-tags'){
   customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
 }else if(b.action==='bind-login'||b.action==='unbind-login'){
   const record=state.directory.records.find(r=>r.id===b.id);
-  if(!record)fail('登录历史记录不存在',404);
+  if(!record)fail('绑定关系记录不存在',404);
   if(b.bindingVersion!==record.bindingVersion)fail('绑定状态已更新，请刷新后重试',409);
   if(b.action==='bind-login'){
     const binding=b.binding,customer=person(b.person);
