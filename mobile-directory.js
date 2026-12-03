@@ -64,7 +64,7 @@ renderDetail=function(){
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';
-  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="输入公司名称或 Customer Code" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="公司名称或 Customer Code" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
 }
 function openCompanyBindings(){companyQuery='';companySearched=false;openCompanyPeople(null)}
 function openCompanyPeople(id){companyId=id;go('company')}

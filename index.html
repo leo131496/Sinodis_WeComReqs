@@ -10,7 +10,7 @@
 <style>
 .demo-reset{margin-left:auto;border:1px solid #dce5eb;background:white;border-radius:5px;padding:7px 12px;color:#4278a2;font:inherit;cursor:pointer}#reset-dialog{width:min(420px,92vw);border:1px solid #dce5eb;border-radius:10px;padding:22px;color:#29495f}#reset-dialog::backdrop{background:#203b5066}#reset-dialog h2{font-size:18px;margin-top:0}#reset-dialog p{line-height:1.8}#reset-dialog .actions{display:flex;justify-content:flex-end;gap:12px}#reset-dialog button{font:inherit;border:1px solid #dce5eb;background:white;border-radius:5px;padding:8px 12px;cursor:pointer}#reset-dialog #reset-confirm{background:#d78210;border-color:#d78210;color:white}#reset-error{color:#ad4a3c;min-height:20px}@media(max-width:700px){.demo-header{padding:0 10px}.demo-brand{display:none}.demo-tabs{position:static;transform:none;margin-right:auto;gap:0}.demo-tab{min-width:60px;padding:0 10px;font-size:13px}.demo-reset{font-size:11px;padding:7px}}
 </style>
-<link rel="stylesheet" href="./demo-theme.css?v=c5cb9c654891"><script defer src="./demo-zq-runtime.js?v=c5cb9c654891"></script><script defer src="./demo-components.js?v=c5cb9c654891"></script></head>
+<link rel="stylesheet" href="./demo-theme.css?v=41792eb1ca60"><script defer src="./demo-zq-runtime.js?v=41792eb1ca60"></script><script defer src="./demo-components.js?v=41792eb1ca60"></script></head>
 <body class="demo-page preview-page">
 <header class="demo-header">
   <div class="demo-brand">西诺迪斯<span>交互 Demo</span></div>
@@ -25,7 +25,7 @@
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" data-zq-button onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" data-zq-button="primary" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=c5cb9c654891"></script><script src="./static-api.js?v=c5cb9c654891"></script><script>
+<script src="./report-model.js?v=41792eb1ca60"></script><script src="./static-api.js?v=41792eb1ca60"></script><script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
   try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
@@ -45,7 +45,7 @@ function showTab(name){
   let frame=panel.querySelector('iframe');
   if(!frame){
     frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台'})[active];
-    const target=new URL('./'+active+'.html?v='+"c5cb9c654891",location.href),query=new URLSearchParams(location.search);
+    const target=new URL('./'+active+'.html?v='+"41792eb1ca60",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
       if(query.get('settings')==='1')target.searchParams.set('settings','1');
