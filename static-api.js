@@ -961,6 +961,9 @@
 ;
 const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天内线上下单百分比'],['frequency','近90天 Frequency'],['categories','近90天内Total购买产品一级类目数'],['brands','近90天内Total购买品牌数'],['quantity','近90天内Total购买平均件数'],['amount','近90天内Total购买总金额'],['average','近90天内Total购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分数'],['expiringCoupons','30天内到期的优惠券张数'],['coupons','当前可用优惠券张数']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
 const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
+const demoCustomerCategories=['Bakery & Pastry store','Restaurant','Catering','Tea/Coffee store','OEM','EC','Hotel','Wholesaler'];
+const demoCustomerTypes=['Indirect','Direct','Prospect'];
+const demoCustomerChannels=['DS','WS','KA'];
 const demoCompanyCodes={'co-xinuo':'DEMO_SINODIS','co-zhiqu':'DEMO_BESCHANNELS'};
 // Seed automatic events name their matched lead; CustomerID 41084 has two candidates.
 const automaticLoginExamples={'REL-0104':'LD-5204','REL-0106':'LD-5206','REL-0110':'LD-5310','REL-0113':'LD-5313','REL-0108':'LD-5208','REL-0134':'LD-5334','REL-0137':'LD-5337'};
@@ -1132,7 +1135,16 @@ const blocked=(p,a)=>state.blocked.some(x=>x.person===p&&x.account===a);
 const hasLogin=(p,a)=>state.events.some(e=>e.person===p&&e.account===a);
 function latest(a){return state.events.filter(e=>e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)).at(-1)?.person}
 function relations(){const keys=new Set([...state.events,...state.bindings].map(e=>e.person+':'+e.account));return [...keys].map(key=>{const [p,a]=key.split(':'),logs=state.events.filter(e=>e.person===p&&e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)),binding=state.bindings.find(b=>b.person===p&&b.account===a),current=latest(a)===p;return {person:p,account:a,code:account(a).code,company:account(a).company,unionid:person(p).unionid,login:logs.length>0,manual:!!binding,blocked:blocked(p,a),count:logs.length,first:logs[0]?.time||null,last:logs.at(-1)?.time||null,current,binding:binding||null}})}
-function view(){return {...state,currentSales:demoSalesUser,relations:relations(),fieldDefinitions,accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))}}
+function view(){
+  const users=state.directory.users.map((user,index)=>({
+    customerCategory:demoCustomerCategories[index%demoCustomerCategories.length],
+    customerType:demoCustomerTypes[index%demoCustomerTypes.length],
+    customerChannel:demoCustomerChannels[Math.floor(index/demoCustomerTypes.length)%demoCustomerChannels.length],
+    ...user
+  }));
+  return {...state,directory:{...state.directory,users},currentSales:demoSalesUser,relations:relations(),fieldDefinitions,
+    accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
+}
 
 function preview(b){if(!['short','long'].includes(b.mode))fail('请选择短期或长期圈选');const input=text(b.codes,30000);const normalized=input.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>!/^\s*"?(?:customer[ _]?code|code)"?\s*$/i.test(line)).join('\n');const codes=[...new Set(normalized.split(/[\s,，;；]+/).map(s=>s.trim().replace(/^"|"$/g,'')).filter(Boolean))];if(!codes.length)fail('请至少提供一个客户编码');if(codes.length>1000)fail('演示最多支持1000个编码');const exceptions=[],hits=new Map(),mapped=[];for(const code of codes){const matches=state.accounts.filter(a=>a.code===code);if(!matches.length){exceptions.push({code,reason:'未找到编码对应的EC账号'});continue}for(const a of matches){mapped.push({code,account:a.id,company:a.company});const ps=b.mode==='short'?[latest(a.id)].filter(Boolean):[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))];if(!ps.length)exceptions.push({code,account:a.id,reason:'没有可匹配的登录人'});for(const id of ps){const p=person(id);if(blocked(id,a.id)){exceptions.push({code,account:a.id,person:id,reason:'账号关系已停用'});continue}if(!p.reachable){exceptions.push({code,account:a.id,person:id,reason:'企微好友不可触达'});continue}if(!hits.has(id))hits.set(id,{person:id,name:p.name,externalId:p.externalId,sender:p.sender,accounts:[],codes:[]});const hit=hits.get(id);if(!hit.accounts.includes(a.id))hit.accounts.push(a.id);if(!hit.codes.includes(code))hit.codes.push(code)}}}
  const result={id:crypto.randomUUID(),revision:state.revision,time:new Date().toISOString(),mode:b.mode,codes,mapped,candidates:[...hits.values()],exceptions};snapshots.set(result.id,result);if(snapshots.size>100)snapshots.delete(snapshots.keys().next().value);return result}

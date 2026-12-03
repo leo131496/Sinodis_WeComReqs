@@ -6,6 +6,11 @@ const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
 const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
 const directoryFields=rows=>rows.map(([label,value])=>`<div class="field"><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('');
+const customerFields=user=>[
+  ['客户类别',user.customerCategory],
+  ['客户类型',user.customerType],
+  ['客户渠道',user.customerChannel]
+];
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
 const isPendingBinding=record=>Boolean(record)&&!String(record.unionid||'').trim();
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
@@ -32,7 +37,7 @@ function associatedEntries(){
     .map(record=>[record.id,record]));
   const manualEntries=serverState.directory.users.filter(user=>manualRecords.has(user.id)).map(user=>{
     const record=manualRecords.get(user.id),company=directoryCompany(user);
-    return {key:'directory:'+user.id,customerId:user.customerId,personName:user.name,phone:user.phone,
+    return {key:'directory:'+user.id,customerId:user.customerId,personName:user.name,phone:user.phone,customerFields:customerFields(user),
       company:company?.name,companyCode:company?.code,unionid:record.unionid,bindingStatus:'manual',boundAt:record.bindingUpdatedAt||''};
   }).sort((a,b)=>b.boundAt.localeCompare(a.boundAt));
   const loginEntries=marketFor(selected).map(id=>{
@@ -58,7 +63,7 @@ renderDetail=function(){
   const entry=associatedEntries().find(item=>item.key===detailAccount);
   if(!entry)return '<p class="empty">暂无该账号的资料</p>';
   if(entry.personName){
-    return `<section class="detail-group"><h2>绑定资料</h2>${directoryFields([['姓名',entry.personName],['手机号码',entry.phone],['Customer ID',entry.customerId],['公司名称',entry.company],['unionid',entry.unionid],['绑定状态',bindingLabels[entry.bindingStatus]]])}</section>`;
+    return `<section class="detail-group"><h2>绑定资料</h2>${directoryFields([['姓名',entry.personName],['手机号码',entry.phone],...entry.customerFields,['Customer ID',entry.customerId],['公司名称',entry.company],['unionid',entry.unionid],['绑定状态',bindingLabels[entry.bindingStatus]]])}</section>`;
   }
   return previousAccountDetail();
 };
@@ -88,7 +93,13 @@ function renderCompanyResults(){
     return;
   }
   const users=serverState.directory.users.filter(user=>user.companyId===company.id&&isPendingBinding(directoryRecord(user.id)));
-  el.innerHTML=users.map(user=>`<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields([['contact-用户姓名',user.name],['手机号码',user.phone],['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']])}</article>`).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
+  el.innerHTML=users.map(user=>{
+    const fields=[
+      ['contact-用户姓名',user.name],['手机号码',user.phone],...customerFields(user),
+      ['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']
+    ];
+    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields(fields)}</article>`;
+  }).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
 }
 function searchDirectory(){
   if(!companyQuery.trim())return;
