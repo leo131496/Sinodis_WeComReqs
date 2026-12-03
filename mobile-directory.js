@@ -64,7 +64,7 @@ renderDetail=function(){
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';
-  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="公司名称或 Customer Code" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">所属公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="所属公司名称或编码" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
 }
 function openCompanyBindings(){companyQuery='';companySearched=false;openCompanyPeople(null)}
 function openCompanyPeople(id){companyId=id;go('company')}
@@ -84,11 +84,11 @@ function renderCompanyResults(){
   const company=serverState.reporting.companies.find(c=>c.id===companyId);
   if(!company){
     if(!companySearched)return;
-    el.innerHTML=directoryMatches().map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对公司名称或 Customer Code。</p>';
+    el.innerHTML=directoryMatches().map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
     return;
   }
   const users=serverState.directory.users.filter(user=>user.companyId===company.id&&isPendingBinding(directoryRecord(user.id)));
-  el.innerHTML=users.map(user=>`<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields([['手机号码',user.phone],['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']])}</article>`).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
+  el.innerHTML=users.map(user=>`<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields([['contact-用户姓名',user.name],['手机号码',user.phone],['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']])}</article>`).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
 }
 function searchDirectory(){
   if(!companyQuery.trim())return;
