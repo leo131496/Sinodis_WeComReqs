@@ -1,6 +1,7 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousMobileRender=render;
 let companyQuery='',companyId=null,companySearched=false;
+let directoryResultKey='',directoryResult=null;
 let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
 const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
@@ -73,30 +74,40 @@ renderDetail=function(){
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';
-  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">所属公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="所属公司名称或编码" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">所属公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="所属公司名称或编码" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div><p class="company-scope-note">仅可查询你负责的公司。</p></form><div id="company-results" aria-live="polite"></div>`;
 }
 function openCompanyBindings(){companyQuery='';companySearched=false;openCompanyPeople(null)}
-function openCompanyPeople(id){companyId=id;go('company')}
+function openCompanyPeople(id){directoryResultKey='';companyId=id;go('company')}
 function updateCompanyQuery(value){
-  companyQuery=value;companySearched=false;
+  companyQuery=value;companySearched=false;directoryResultKey='';
   document.getElementById('company-submit').disabled=!value.trim();
   document.getElementById('company-results').replaceChildren();
 }
-function directoryMatches(){
-  const keyword=companyQuery.trim().normalize('NFKC').toLowerCase();
-  return (serverState?.reporting.companies||[]).filter(c=>[c.name,companySampleNames[c.id]||'',c.code||''].some(value=>String(value).normalize('NFKC').toLowerCase().includes(keyword)))
-    .sort((a,b)=>Number(Boolean(companySampleNames[b.id]))-Number(Boolean(companySampleNames[a.id])));
+function directoryQueryKey(){return JSON.stringify([selected,companyId,companyQuery,serverState?.revision]);}
+async function loadDirectoryResults(key){
+  directoryResultKey=key;directoryResult=null;
+  try{
+    const body={actor:'企微销售',person:selected,...(companyId?{action:'company-people',companyId}:{action:'search-companies',keyword:companyQuery})};
+    const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'查询失败，请重试。');
+    if(directoryResultKey===key&&directoryQueryKey()===key)directoryResult=result;
+  }catch(error){if(directoryResultKey===key&&directoryQueryKey()===key)directoryResult={error:error.message};}
+  if(route==='company'&&directoryResultKey===key&&directoryQueryKey()===key)renderCompanyResults();
 }
 function renderCompanyResults(){
   const el=document.getElementById('company-results');if(!el)return;
   if(!serverState){el.innerHTML='<p class="empty">资料尚未加载，请稍后重试。</p>';return;}
-  const company=serverState.reporting.companies.find(c=>c.id===companyId);
-  if(!company){
-    if(!companySearched)return;
-    el.innerHTML=directoryMatches().map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${serverState.directory.users.filter(u=>u.companyId===c.id).length} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
+  if(!companyId&&!companySearched)return;
+  const key=directoryQueryKey();
+  if(directoryResultKey!==key)loadDirectoryResults(key);
+  if(!directoryResult){el.innerHTML='<p class="empty" role="status">正在查询…</p>';return;}
+  if(directoryResult.error){el.innerHTML=`<p class="empty" role="alert">${esc(directoryResult.error)}</p>`;return;}
+  if(!companyId){
+    el.innerHTML=directoryResult.companies.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${c.personCount} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
     return;
   }
-  const users=serverState.directory.users.filter(user=>user.companyId===company.id&&isPendingBinding(directoryRecord(user.id)));
+  const {company,users}=directoryResult;
   el.innerHTML=users.map(user=>{
     const fields=[
       ['contact-用户姓名',user.name],['手机号码',user.phone],...customerFields(user),
@@ -107,7 +118,7 @@ function renderCompanyResults(){
 }
 function searchDirectory(){
   if(!companyQuery.trim())return;
-  companySearched=true;
+  companySearched=true;directoryResultKey='';
   renderCompanyResults();
 }
 render=function(){
