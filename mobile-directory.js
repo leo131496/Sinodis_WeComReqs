@@ -1,5 +1,5 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
-const previousMobileRender=render,previousAccountDetail=renderDetail;
+const previousMobileRender=render;
 let companyQuery='',companyId=null,companySearched=false;
 let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
 const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
@@ -58,14 +58,18 @@ function linkedLeadsMarkup(){
   const entries=associatedEntries();
   return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>绑定账号 <span>${entries.length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite"><div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无绑定账号</p>'}</div></div></section>`;
 }
-renderHome=function(){return portraitMarkup()+linkedLeadsMarkup();};
+renderHome=function(){return portraitMarkup()+'<section class="profile-360" aria-labelledby="profile-360-title"><h2 id="profile-360-title">360档案</h2>'+linkedLeadsMarkup()+'</section>';};
 renderDetail=function(){
   const entry=associatedEntries().find(item=>item.key===detailAccount);
   if(!entry)return '<p class="empty">暂无该账号的资料</p>';
-  if(entry.personName){
-    return `<section class="detail-group"><h2>绑定资料</h2>${directoryFields([['姓名',entry.personName],['手机号码',entry.phone],...entry.customerFields,['Customer ID',entry.customerId],['公司名称',entry.company],['unionid',entry.unionid],['绑定状态',bindingLabels[entry.bindingStatus]]])}</section>`;
+  const profile=serverState.accountProfiles.find(p=>p.accountKey===entry.key&&(!p.person||p.person===selected));
+  const enabled=new Set(serverState.config.fields),groups=new Map();
+  for(const field of serverState.fieldDefinitions){
+    if(!enabled.has(field.key))continue;
+    if(!groups.has(field.group))groups.set(field.group,[]);
+    groups.get(field.group).push(field);
   }
-  return previousAccountDetail();
+  return [...groups].map(([title,fields])=>`<section class="detail-group"><h2>${esc(title)}</h2>${fields.map(f=>`<div class="field" data-profile-field="${esc(f.key)}"><span>${esc(f.label)}</span><strong>${esc(profile?.fields[f.key]??'—')}</strong></div>`).join('')}</section>`).join('')||'<p class="empty">暂无可展示的账号资料</p>';
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';

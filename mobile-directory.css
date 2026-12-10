@@ -44,3 +44,8 @@ body{min-height:0}
 .directory-confirm{padding-top:16px}
 .directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere}
 .directory-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+
+/* The full binding module belongs to the existing 360 profile section. */
+.profile-360{background:#fff;border-radius:4px;overflow:hidden}
+.profile-360>h2{font-size:14px;font-weight:400;color:#3f536d;margin:0;padding:12px 10px;border-bottom:1px solid #edf2f7}
+.profile-360 .associated-heading{padding-top:4px;padding-bottom:4px}

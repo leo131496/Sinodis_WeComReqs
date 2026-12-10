@@ -17,19 +17,4 @@ saveBinding=async function(){const reason=document.getElementById('binding-reaso
 simulateLogin=async function(){const p=document.getElementById('login-person').value,a=document.getElementById('login-account').value;const ok=await mobileAction({action:'login',person:p,account:a,eventId:crypto.randomUUID()});if(ok&&document.getElementById('login-result'))document.getElementById('login-result').textContent=`已记录 ${p} 登录 ${a}。A 最后登录人：${latest('A')}，B 最后登录人：${latest('B')}。`};
 setPhase=async function(v){if(!serverState)return;const ok=await mobileAction({action:'config',revision:serverState.revision,config:{...serverState.config,phase:v}});if(ok){collapsedCards.clear();route='home';render();if(document.getElementById('phase-short')){document.getElementById('phase-short').setAttribute('aria-pressed',v==='short');document.getElementById('phase-long').setAttribute('aria-pressed',v==='long');document.getElementById('phase-help').textContent=v==='long'?'历史登录账号持续可见，人工关联单独标识。':'市场线索只显示当前匹配账号，登录账号只显示CustomerID。';renderAudience()}}};
 resetDemo=async function(){const ok=await mobileAction({action:'reset'});if(ok){collapsedCards.clear();selected='X';route='home';chosenAccounts=['A'];render();openDemo();toast('已恢复初始演示数据。')}};
-let displaySettingsRevision=null,displaySettingsConfig=null;
-const originalOpenDemo=openDemo;
-openDemo=function(){originalOpenDemo();const button=document.createElement('button');button.id='display-settings-open';button.className='secondary wide';button.textContent='画像展示设置';button.onclick=openDisplaySettings;document.getElementById('demo-done').before(button)};
-function openDisplaySettings(){
-  if(!serverState){toast('资料尚未加载，请稍后重试。');return;}
-  displaySettingsRevision=serverState.revision;displaySettingsConfig=serverState.config;
-  const cfg=displaySettingsConfig;
-  // Retain legacy field keys in saved settings without offering removed profile fields.
-  const visibleFields=serverState.fieldDefinitions.filter(f=>!['customerid','code','status','channel','sales'].includes(f.key));
-  openSheet('画像展示设置',`<form onsubmit="event.preventDefault();saveDisplaySettings()"><p>保存后更新当前客户画像和账号详情。</p><div class="demo-section"><h3>账号详情字段</h3><div class="settings-fields">${visibleFields.map(f=>`<label class="settings-check"><input type="checkbox" name="mobile-field" value="${f.key}" ${cfg.fields.includes(f.key)?'checked':''} ${f.required?'disabled':''}><span>${esc(f.label)}${f.required?'（必选）':''}</span></label>`).join('')}</div></div><button class="primary wide" id="save-mobile-config">保存展示设置</button><button type="button" class="secondary wide" onclick="openDemo()">返回演示设置</button></form>`);
-}
-async function saveDisplaySettings(){
-  const config={...displaySettingsConfig,cards:{...displaySettingsConfig.cards},fields:[...displaySettingsConfig.fields.filter(key=>['customerid','code','status','channel','sales'].includes(key)),...[...document.querySelectorAll('input[name=mobile-field]:checked')].map(input=>input.value)]};
-  if(await mobileAction({action:'config',revision:displaySettingsRevision,config})){closeSheet();route='home';render();toast('画像展示设置已保存。');}
-}
-refreshState().then(()=>{if(new URLSearchParams(location.search).get('settings')==='1'&&serverState)openDisplaySettings()});setInterval(()=>{if(!document.hidden)refreshState()},1500);window.addEventListener('focus',refreshState);
+refreshState();setInterval(()=>{if(!document.hidden)refreshState()},1500);window.addEventListener('focus',refreshState);

@@ -959,7 +959,22 @@
   ]
 }
 ;
-const fieldDefinitions=[['company','公司'],['customerid','CustomerID'],['code','SF Customer Code'],['status','客户状态'],['channel','客户渠道'],['sales','销售人'],['sfstatus','SF线索状态'],['days','最近一次购买距今天数'],['purchaseChannel','最近一次购买渠道'],['inactive','是否14天未下单'],['online','近90天内线上下单百分比'],['frequency','近90天 Frequency'],['categories','近90天内Total购买产品一级类目数'],['brands','近90天内Total购买品牌数'],['quantity','近90天内Total购买平均件数'],['amount','近90天内Total购买总金额'],['average','近90天内Total购买平均金额'],['eligible','是否符合会员资格'],['joined','入会时间'],['upgrade','距离升级还需消费金额'],['maintain','距离保级还需消费金额'],['points','总积分'],['expiringPoints','30天内到期积分数'],['expiringCoupons','30天内到期的优惠券张数'],['coupons','当前可用优惠券张数']].map(([key,label])=>({key,label,required:['company','customerid','code'].includes(key)}));
+const fieldDefinitions=[
+  ['company','公司','公司与客户','文本'],['sfstatus','SF线索状态','公司与客户','选项'],
+  ['name','contact-用户姓名','公司与客户','文本'],['phone','手机号码','公司与客户','手机号'],
+  ['customerid','Customer ID','公司与客户','文本'],['code','Customer Code','公司与客户','文本'],
+  ['customerCategory','客户类别','公司与客户','选项'],['customerType','客户类型','公司与客户','选项'],['channel','客户渠道','公司与客户','选项'],
+  ['unionid','UnionID','公司与客户','文本'],
+  ['inactive','是否14天未下单','购买与订单','是/否'],['days','最近一次购买距今天数','购买与订单','数值'],
+  ['purchaseChannel','最近一次购买渠道','购买与订单','选项'],['online','近90天内线上下单百分比','购买与订单','百分比'],
+  ['frequency','近90天 Frequency','购买与订单','数值'],['categories','近90天内Total购买产品一级类目数','购买与订单','数值'],
+  ['brands','近90天内Total购买品牌数','购买与订单','数值'],['quantity','近90天内Total购买平均件数','购买与订单','数值'],
+  ['amount','近90天内Total购买总金额','购买与订单','金额'],['average','近90天内Total购买平均金额','购买与订单','金额'],
+  ['eligible','是否符合会员资格','会员与优惠','是/否'],['joined','入会时间','会员与优惠','日期'],
+  ['upgrade','距离升级还需消费金额','会员与优惠','金额'],['maintain','距离保级还需消费金额','会员与优惠','金额'],
+  ['points','总积分','会员与优惠','数值'],['expiringPoints','30天内到期积分数','会员与优惠','数值'],
+  ['coupons','当前可用优惠券张数','会员与优惠','数值'],['expiringCoupons','30天内到期的优惠券张数','会员与优惠','数值']
+].map(([key,label,group,type])=>({key,label,group,type,source:'市场线索'}));
 const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
 const demoCustomerCategories=['Bakery & Pastry store','Restaurant','Catering','Tea/Coffee store','OEM','EC','Hotel','Wholesaler'];
 const demoCustomerTypes=['Indirect','Direct','Prospect'];
@@ -1126,6 +1141,44 @@ function setLoginBinding(record,status,unionid){
   record.bindingVersion++;record.bindingUpdatedAt=new Date().toISOString();
 }
 
+function prepareAccountFields(){
+  let changed=false;
+  if(state.fieldConfigVersion!==1){
+    const valid=new Set(fieldDefinitions.map(f=>f.key));
+    state.config.fields=[...new Set([...(state.config.fields||[]).filter(key=>valid.has(key)),'name','phone','customerCategory','customerType','unionid'])];
+    state.fieldConfigVersion=1;changed=true;
+  }
+  // These fixtures represent values already stored on market leads, not editable display settings.
+  for(const a of state.accounts)if(!a.leadFields){
+    a.leadFields={company:a.company,sfstatus:a.status,customerid:a.id,code:a.code,
+      customerCategory:'Bakery & Pastry store',customerType:'Direct',channel:'DS',
+      inactive:a.id==='A'?'是':'否',days:a.days+'天',purchaseChannel:'线上',online:'34.00%',frequency:a.frequency,
+      categories:'4',brands:'4',quantity:'2',amount:'¥'+a.amount,average:a.id==='A'?'¥3,029':'¥3,150',
+      eligible:'是',joined:'2026-09-05',upgrade:'¥100,000',maintain:'¥20,000',points:'0',expiringPoints:'0',
+      coupons:a.coupons+'张',expiringCoupons:'1张'};
+    changed=true;
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function accountLeadProfiles(users){
+  const profiles=[];
+  for(const person of state.people)for(const account of state.accounts){
+    const lead=state.reporting.leads.find(l=>l.customerId===account.id&&(l.unionid===person.unionid||l.unionids?.includes(person.unionid)));
+    const contact=state.reporting.contacts.find(c=>c.unionid===person.unionid);
+    profiles.push({accountKey:account.id,person:person.id,source:'市场线索',fields:{...account.leadFields,
+      name:person.id==='X'?'Lee':contact?.name||person.name,phone:person.id==='X'?'15011223344':contact?.phone,unionid:person.unionid,...lead?.profileFields}});
+  }
+  for(const user of users){
+    const record=state.directory.records.find(r=>r.id===user.id),company=state.reporting.companies.find(c=>c.id===user.companyId);
+    const lead=state.reporting.leads.find(l=>l.id===record?.leadId);
+    profiles.push({accountKey:'directory:'+user.id,source:'市场线索',fields:{company:company?.name,sfstatus:lead?.status,
+      name:user.name,phone:user.phone,customerid:user.customerId,code:company?.code,unionid:record?.unionid,
+      customerCategory:user.customerCategory,customerType:user.customerType,channel:user.customerChannel,...lead?.profileFields}});
+  }
+  return profiles;
+}
+
 function fail(message,status=400){const e=Error(message);e.status=status;throw e}
 function text(v,max=300){if(typeof v!=='string'||!v.trim()||v.length>max)fail('请填写有效内容');return v.trim()}
 function person(id){return state.people.find(p=>p.id===id)||fail('好友不存在')}
@@ -1142,7 +1195,7 @@ function view(){
     customerChannel:demoCustomerChannels[Math.floor(index/demoCustomerTypes.length)%demoCustomerChannels.length],
     ...user
   }));
-  return {...state,directory:{...state.directory,users},currentSales:demoSalesUser,relations:relations(),fieldDefinitions,
+  return {...state,directory:{...state.directory,users},currentSales:demoSalesUser,relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
     accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
 }
 
@@ -1200,10 +1253,17 @@ function action(b){const actor=b.actor;if(b.action==='profile-tags'){
  else if(b.action==='unbind'){pair(b);const existing=state.bindings.find(x=>x.person===b.person&&x.account===b.account);if(!existing)return view();const reason=text(b.reason);state.bindings=state.bindings.filter(x=>x!==existing);commit('解除人工绑定',`${b.person} ↔ ${b.account}`,reason+(hasLogin(b.person,b.account)?'；历史登录关系保留':''),actor)}
  else if(b.action==='block'||b.action==='restore'){pair(b);const reason=text(b.reason);if(!hasLogin(b.person,b.account)&&!state.bindings.some(x=>x.person===b.person&&x.account===b.account))fail('没有可操作的关系');state.blocked=state.blocked.filter(x=>!(x.person===b.person&&x.account===b.account));if(b.action==='block')state.blocked.push({person:b.person,account:b.account,reason,time:new Date().toISOString()});commit(b.action==='block'?'停用账号关系':'恢复账号关系',`${b.person} ↔ ${b.account}`,reason,actor)}
  else if(b.action==='login'){pair(b);const eventId=b.eventId?text(b.eventId,80):crypto.randomUUID();const existing=state.events.find(e=>e.id===eventId);if(existing){if(existing.person!==b.person||existing.account!==b.account)fail('事件ID已被其他登录记录使用',409);return view()}state.events.push({id:eventId,person:b.person,account:b.account,time:new Date().toISOString(),source:'模拟小程序登录'});for(const user of state.directory.users.filter(u=>u.unionid===person(b.person).unionid&&u.customerId===b.account)){const record=state.directory.records.find(r=>r.id===user.id);if(record?.bindingStatus==='pending')setLoginBinding(record,'automatic');}commit('模拟登录',`${b.person} 登录 ${b.account}`,'不删除历史登录关系',actor)}
- else if(b.action==='config'){if(b.revision!==state.revision)fail('配置已发生变化，请刷新后重新保存',409);const c=b.config;if(!c||!['short','long'].includes(c.phase)||!c.cards||!Array.isArray(c.fields))fail('配置格式无效');const name=text(c.objectName,30);if(c.customerIdIdentity!==false)fail('CustomerID不能参与自然人身份归并');const valid=new Set(fieldDefinitions.map(f=>f.key));if(c.fields.some(k=>!valid.has(k))||fieldDefinitions.some(f=>f.required&&!c.fields.includes(f.key)))fail('字段配置不合法，公司、CustomerID和Customer Code必须保留');for(const key of ['market','manual','history','sf'])if(typeof c.cards[key]!=='boolean')fail('卡片开关无效');state.config={phase:c.phase,objectName:name,customerIdIdentity:false,cards:{market:c.cards.market,manual:c.cards.manual,history:c.cards.history,sf:c.cards.sf},fields:[...new Set(c.fields)]};commit('保存360展示配置',name,`阶段：${c.phase==='short'?'短期':'长期'}；启用${c.fields.length}个字段`,actor)}
+ else if(b.action==='field-config'){
+  if(actor==='企微销售')fail('仅后台管理员可修改字段设置',403);
+  if(b.revision!==state.revision)fail('数据已更新，请点击「取消修改」载入最新设置后重试',409);
+  const valid=new Set(fieldDefinitions.map(f=>f.key));
+  if(!Array.isArray(b.fields)||b.fields.some(key=>typeof key!=='string'||!valid.has(key)))fail('只能选择市场线索中已有的字段，不支持新增自定义字段');
+  state.config.fields=[...new Set(b.fields)];commit('保存账号资料字段设置','企微侧边栏',`显示${state.config.fields.length}个市场线索字段`,actor);
+ }
+ else if(b.action==='config'){if(b.revision!==state.revision)fail('配置已发生变化，请刷新后重新保存',409);const c=b.config;if(!c||!['short','long'].includes(c.phase)||!c.cards||!Array.isArray(c.fields))fail('配置格式无效');const name=text(c.objectName,30);if(c.customerIdIdentity!==false)fail('CustomerID不能参与自然人身份归并');const valid=new Set(fieldDefinitions.map(f=>f.key));if(c.fields.some(k=>!valid.has(k)))fail('只能选择市场线索中已有的字段');for(const key of ['market','manual','history','sf'])if(typeof c.cards[key]!=='boolean')fail('卡片开关无效');state.config={phase:c.phase,objectName:name,customerIdIdentity:false,cards:{market:c.cards.market,manual:c.cards.manual,history:c.cards.history,sf:c.cards.sf},fields:[...new Set(c.fields)]};commit('保存360展示配置',name,`阶段：${c.phase==='short'?'短期':'长期'}；启用${c.fields.length}个字段`,actor)}
  else if(b.action==='reachability'){const p=person(b.person);if(typeof b.reachable!=='boolean')fail('好友状态无效');p.reachable=b.reachable;commit('修改演示好友状态',p.name,b.reachable?'企微关系有效':'企微好友不可触达',actor)}
  else if(b.action==='task'){const existing=state.tasks.find(t=>t.snapshotId===b.snapshotId);if(existing)return {...view(),createdTask:existing};const snap=snapshots.get(b.snapshotId);if(!snap)fail('预览已失效，请重新生成',409);if(snap.revision!==state.revision)fail('关系或配置已更新，请重新生成名单',409);if(!Array.isArray(b.people)||!b.people.length)fail('请至少选择一位好友');const targets=[...new Set(b.people)];if(targets.some(id=>!snap.candidates.some(p=>p.person===id)))fail('名单包含预览之外的好友');const task={id:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase(),snapshotId:snap.id,name:text(b.name,80),message:text(b.message,1000),mode:snap.mode,time:new Date().toISOString(),targets:snap.candidates.filter(p=>targets.includes(p.person)).map(p=>reportModel.snapshotTarget(p,state)),reportVersion:1,snapshotAt:new Date().toISOString(),status:'模拟完成',codes:snap.codes};state.tasks.unshift(task);commit('创建演示群发任务',task.id,`${targets.length}位好友，仅模拟，不发送消息`,actor);return {...view(),createdTask:task}}
- else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();prepareLoginBindings();prepareProfileExamples();prepareAssociationExamples();prepareAutomaticLeadIds();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
+ else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();prepareLoginBindings();prepareProfileExamples();prepareAssociationExamples();prepareAutomaticLeadIds();prepareAccountFields();state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
 
   // GitHub projects share one origin's small localStorage quota; keep this demo in its own database.
   function storedState(mode,value){
@@ -1244,8 +1304,9 @@ function action(b){const actor=b.actor;if(b.action==='profile-tags'){
     const loginBindingsChanged=prepareLoginBindings();
     const associationChanged=prepareAssociationExamples();
     const automaticLeadsChanged=prepareAutomaticLeadIds();
+    const accountFieldsChanged=prepareAccountFields();
     if(reportingChanged)state.revision++;
-    dirty=automaticLeadsChanged||loginBindingsChanged||associationChanged||profileChanged||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
+    dirty=accountFieldsChanged||automaticLeadsChanged||loginBindingsChanged||associationChanged||profileChanged||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
   }
   function commit(action,target,reason,actor='后台管理员'){
     state.revision++;

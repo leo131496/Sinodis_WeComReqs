@@ -133,8 +133,9 @@ function confirmLoginBinding(id){
 document.addEventListener('click',event=>{const button=event.target.closest('[data-login-id]');if(button)confirmLoginBinding(button.dataset.loginId);});
 function dashboardPage(){
   if(/^#(?:relations|leads)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#tasks');
-  const historyActive=location.hash==='#login-history';
-  for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(historyActive?'login-history':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  const historyActive=location.hash==='#login-history',fieldsActive=location.hash==='#field-settings';
+  for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(fieldsActive?'field-settings':historyActive?'login-history':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(fieldsActive){$('page-title').textContent='字段设置';$('crumb').textContent='字段设置 / 账号资料';$('page-desc').hidden=false;$('page-desc').textContent='配置账号资料在企微侧边栏中显示的市场线索字段。';return fieldSettingsPage();}
   if(historyActive){$('page-title').textContent='尊享购绑定关系';$('crumb').textContent='市场线索 / 外部数据源 / 尊享购绑定关系';$('page-desc').hidden=false;$('page-desc').textContent='查看账号关联方式与企微销售用户，管理人工绑定。';return loginHistoryPage();}
   const {taskId,companyId,task,company}=reportContext();
   const title=companyId?'用户明细':taskId?'群发任务详情':'群发数据看板';$('page-title').textContent=title;$('crumb').textContent=title;
