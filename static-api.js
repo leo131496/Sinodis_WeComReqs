@@ -1086,8 +1086,13 @@ function prepareLoginBindings(){
 function prepareProfileExamples(){
   let changed=false;
   for(const customer of state.people){
-    if(customer.tags===undefined){customer.tags=customer.id==='X'?['高意向','视频号','烘焙客户','会员关注']:[];changed=true;}
-    if(customer.email===undefined){customer.email=customer.id==='X'?'lee@example.com':'';changed=true;}
+    if(customer.tags===undefined){customer.tags=[];changed=true;}
+    if(customer.email===undefined){customer.email='';changed=true;}
+    if(customer.id==='X'&&customer.profileReferenceVersion!==1){
+      customer.name='学沫卡罗';customer.phone='15000816103';customer.email='';
+      customer.tags=['产品加购偏好_Valrhona-测试',...[264,263,262,261,260,259,258,257,256,255,254].map(n=>'【{'+n+'}-邀请参与{'+(n>=263?'意式冰淇淋套餐':'FSP Getalo促销')+'-上2}】')];
+      customer.profileReferenceVersion=1;changed=true;
+    }
   }
   if(changed)state.revision++;
   return changed;
@@ -1200,7 +1205,7 @@ function accountLeadProfiles(users){
     const lead=state.reporting.leads.find(l=>l.customerId===account.id&&(l.unionid===person.unionid||l.unionids?.includes(person.unionid)));
     const contact=state.reporting.contacts.find(c=>c.unionid===person.unionid);
     profiles.push({accountKey:account.id,person:person.id,source:'市场线索',fields:{...account.leadFields,
-      name:person.id==='X'?'Lee':contact?.name||person.name,phone:person.id==='X'?'15011223344':contact?.phone,unionid:person.unionid,...lead?.profileFields}});
+      name:person.id==='X'?'学沫卡罗':contact?.name||person.name,phone:person.id==='X'?'15000816103':contact?.phone,unionid:person.unionid,...lead?.profileFields}});
   }
   for(const user of users){
     const record=state.directory.records.find(r=>r.id===user.id),company=state.reporting.companies.find(c=>c.id===user.companyId);
@@ -1241,7 +1246,7 @@ function action(b){const actor=b.actor;
  if(b.action==='profile-tags'){
   const customer=person(b.person);
   if(b.revision!==state.revision)fail('客户资料已更新，请重新打开标签编辑',409);
-  if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>12))fail('最多12个标签，每个标签1至12个字');
+  if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>128))fail('最多12个标签，每个标签1至128个字');
   customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
 }else if(b.action==='bind-login'||b.action==='unbind-login'){
   const record=state.directory.records.find(r=>r.id===b.id);
