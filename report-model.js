@@ -35,6 +35,26 @@
     const count=rows=>unique(rows.map(c=>String(c.code).trim())).length;
     return {expected:count(companies.filter(c=>c.users.some(u=>u.sent||(u.delivery&&u.delivery!=='not_targeted')))),actual:count(companies.filter(c=>c.sent))};
   }
+  function bindingOverview(state){
+    const companies=new Map(),companyCodes=new Map();
+    for(const company of state.reporting.companies){
+      const code=String(company.code??'').trim();
+      if(!code)continue;
+      companyCodes.set(company.id,code);
+      if(!companies.has(code))companies.set(code,{code,name:company.name,automatic:new Set(),manual:new Set()});
+    }
+    const users=new Map(state.directory.users.map(user=>[user.id,user]));
+    for(const record of state.directory.records){
+      const unionid=String(record.unionid??'').trim(),company=companies.get(companyCodes.get(users.get(record.id)?.companyId));
+      // Use the current binding, not the source person's UnionID retained after unbinding.
+      if(company&&unionid&&['automatic','manual'].includes(record.bindingStatus))company[record.bindingStatus].add(unionid);
+    }
+    const rows=[...companies.values()].map(company=>{
+      const automatic=company.automatic.size,manual=company.manual.size;
+      return {code:company.code,name:company.name,users:new Set([...company.automatic,...company.manual]).size,automatic,manual,mode:automatic&&manual?'mixed':automatic?'automatic':manual?'manual':'unbound'};
+    });
+    return {companies:rows,total:rows.length,bound:rows.filter(c=>c.users>0).length,automatic:rows.filter(c=>c.automatic>0).length,manual:rows.filter(c=>c.manual>0).length,mixed:rows.filter(c=>c.mode==='mixed').length,unbound:rows.filter(c=>c.mode==='unbound').length};
+  }
   function demoData(){
     const contacts=['X','Y','Z','W','Q','R'].map((id,index)=>({id,name:id+' 好友',phone:'138****100'+(index+1),email:id.toLowerCase()+'@example.com',uid:'uid-'+id,corpId:'demo-corp',externalId:'wm-'+id,unionid:id==='R'?'':'ui-'+id,sender:'销售示例'}));
     const companies=[
@@ -161,6 +181,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,customerStatusValues};
+  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);
