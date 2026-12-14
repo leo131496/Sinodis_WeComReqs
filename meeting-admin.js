@@ -1,7 +1,33 @@
 'use strict';
 let currentAdminRole='IT Admin';
 const canManageBindings=()=>['销售主管','IT Admin'].includes(currentAdminRole);
-function bindingCustomerName(record){return data.people.find(p=>p.externalId===record.externalUserId||p.unionid===record.unionid)?.name||data.reporting.contacts.find(p=>p.unionid===record.unionid)?.name||'—';}
+function bindingCustomerName(record){
+ if(!record.unionid)return '—';
+ const person=data.people.find(p=>record.externalUserId?p.externalId===record.externalUserId:p.unionid===record.unionid);
+ return person?.name||data.reporting.contacts.find(p=>p.unionid===record.unionid)?.name||'—';
+}
+const relationshipFields=['客户微信昵称','手机号码','SF Contact Name','公司编码（SF）','公司名称','渠道','客户类型','客户类别','Region','绑定类型','绑定销售姓名','绑定时间'];
+function relationshipValues({user,record,company}){
+ return [bindingCustomerName(record),user.phone,user.sfContactName||user.name,company?.code,company?.name,user.customerChannel,user.customerType,user.customerCategory,company?.region,
+   record.unionid?loginBindingLabels[record.bindingStatus]:'未关联',record.salesUserName,record.unionid?time(record.boundAt):''];
+}
+function relationshipRow(row){
+ const {record,user}=row,values=relationshipValues(row);
+ const cells=values.map(v=>esc(v||'—'));
+ cells[9]=tag(values[9],!record.unionid?'gray':record.bindingStatus==='manual'?'blue':'');
+ if(record.unionid)cells[0]=`<button class="binding-detail-link" data-binding-detail="${esc(record.id)}" title="查看账号和绑定备注">${cells[0]}</button>`;
+ const unbind=canManageBindings()&&record.bindingStatus==='manual'&&record.unionid;
+ cells.push(unbind?`<button class="relation-action relation-unbind" aria-label="解绑 ${esc(values[0])} 的账号 ${esc(user.customerId)}" data-login-id="${esc(record.id)}">解绑</button>`:'');
+ return cells;
+}
+function bindingDetail(id){
+ const row=visibleLoginHistory({keyword:''}).find(r=>r.record.id===id);
+ if(!row?.record.unionid)return;
+ const {user,record,company}=row;
+ const fields=[['客户微信昵称',bindingCustomerName(record)],['SF Contact Name',user.sfContactName||user.name],['公司名称',company?.name],['Customer ID',user.customerId],['绑定类型',loginBindingLabels[record.bindingStatus]],['绑定销售姓名',record.salesUserName],['绑定时间',time(record.boundAt)],['绑定备注',record.bindingRemark]];
+ openDialog('绑定详情',`<dl class="relation-confirm">${fields.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">关闭</button></div>`);
+}
+document.addEventListener('click',e=>{const detail=e.target.closest('[data-binding-detail]');if(detail)bindingDetail(detail.dataset.bindingDetail);});
 function bindingAdminTools(){return `<div class="binding-admin-tools"><label>演示角色<select id="binding-admin-role" onchange="currentAdminRole=this.value;Object.assign(reportFilter(),readReportFilters());render()">${['IT Admin','销售主管','只读运营'].map(role=>`<option ${role===currentAdminRole?'selected':''}>${role}</option>`).join('')}</select></label><button class="primary" data-zq-button="primary" id="admin-bind-open" onclick="openAdminBinding()" ${canManageBindings()?'':'disabled'}>人工绑定</button></div>`;}
 function accountOptions(companyId){const seen=new Set();return data.directory.users.filter(u=>u.companyId===companyId&&u.customerId&&!seen.has(u.customerId)&&seen.add(u.customerId));}
 function adminExistingBinding(personId,customerId){const p=data.people.find(p=>p.id===personId);return data.directory.records.find(r=>r.unionid&&['manual','automatic'].includes(r.bindingStatus)&&(r.externalUserId===p?.externalId||(!r.externalUserId&&r.unionid===p?.unionid))&&data.directory.users.find(u=>u.id===r.id)?.customerId===customerId);}

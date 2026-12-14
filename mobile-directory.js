@@ -13,7 +13,6 @@ const customerFields=user=>[
   ['客户渠道',user.customerChannel]
 ];
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
-const isPendingBinding=record=>Boolean(record)&&!String(record.unionid||'').trim();
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
   const name=personLabel(selected),phone=selected==='X'?'15000816103':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
@@ -109,7 +108,7 @@ function renderCompanyResults(){
   }
   const {company,users}=directoryResult;
   el.innerHTML=users.map(user=>{
-    const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code]];
+    const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code],['UnionID',user.unionids?.join('、')||'—']];
     const status=user.currentBinding?`<span class="tag ${user.currentBinding.status}">已关联 · ${bindingLabels[user.currentBinding.status]}</span>`:`<button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · EC账号 ${esc(user.customerId)}">待关联</button>`;
     return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
   }).join('')||'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
@@ -137,7 +136,7 @@ render=function(){
 function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
   if(!user||user.currentBinding||!record||mobilePending)return;
-  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}</p><label for="binding-remark">绑定备注 <span>（选填）</span></label><textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
 }
 async function bindDirectoryUser(form){
   if(mobilePending)return;
@@ -148,7 +147,7 @@ async function bindDirectoryUser(form){
   sheet.setAttribute('aria-busy','true');
   buttons.forEach(button=>button.disabled=true);
   try{
-    const result=await mobileAction({action:'bind-login',id,person,bindingVersion:Number(version),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
+    const result=await mobileAction({action:'bind-login',id,person,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
     if(!result)return;
   }finally{
     sheet.removeAttribute('aria-busy');

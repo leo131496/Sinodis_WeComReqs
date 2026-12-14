@@ -980,8 +980,8 @@ const bindingSalesUsers=[demoSalesUser,{userId:'wecom-sales-002',userName:'张�
 const companyAccessMessage='该公司不是你负责的，请重新输入';
 const companyAliases={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
 const demoCustomerCategories=['Bakery & Pastry store','Restaurant','Catering','Tea/Coffee store','OEM','EC','Hotel','Wholesaler'];
-const demoCustomerTypes=['Indirect','Direct','Prospect'];
-const demoCustomerChannels=['DS','WS','KA'];
+const demoCustomerTypes=['Indirect','Direct'];
+const demoCustomerChannels=['DS','WS','KA','QSR','B2B'];
 const demoCompanyCodes={'co-xinuo':'DEMO_SINODIS','co-zhiqu':'DEMO_BESCHANNELS'};
 // Seed automatic events name their matched lead; CustomerID 41084 has two candidates.
 const automaticLoginExamples={'REL-0104':'LD-5204','REL-0106':'LD-5206','REL-0110':'LD-5310','REL-0113':'LD-5313','REL-0108':'LD-5208','REL-0134':'LD-5334','REL-0137':'LD-5337'};
@@ -1144,11 +1144,13 @@ function setLoginBinding(record,status,unionid,sales=demoSalesUser,externalUserI
   }
   record.unionid=associationId;
   record.bindingStatus=status;
+  record.bindingRemark='';
   record.salesUserId=status==='manual'?sales.userId:null;
   record.salesUserName=status==='manual'?sales.userName:null;
   if(record.externalUserId)record.lastExternalUserId=record.externalUserId;
   record.externalUserId=status==='pending'?null:(externalUserId||state.people.find(p=>p.unionid===associationId)?.externalId||null);
   record.bindingVersion++;record.bindingUpdatedAt=new Date().toISOString();
+  record.boundAt=status==='pending'?null:record.bindingUpdatedAt;
 }
 
 function prepareSalesCompanyCustomers(){
@@ -1182,10 +1184,18 @@ function companyDirectory(b){
   if(b.action==='company-people'){
     const company=state.reporting.companies.find(c=>c.id===b.companyId);
     if(!canQueryCompany(company,b.person))fail(companyAccessMessage,403);
+    const viewUsers=new Map(view().directory.users.map(u=>[u.id,u]));
+    const activeIds=new Map();
+    for(const r of state.directory.records){
+      const u=viewUsers.get(r.id);
+      if(u?.companyId!==company.id||!r.unionid||!['manual','automatic'].includes(r.bindingStatus))continue;
+      if(!activeIds.has(u.customerId))activeIds.set(u.customerId,new Set());
+      activeIds.get(u.customerId).add(r.unionid);
+    }
     const users=companyAccountUsers(company.id).map(user=>{
       const current=bindingForCustomer(customer,user.customerId);
-      const viewUser=view().directory.users.find(u=>u.id===user.id);
-      return {...viewUser,currentBinding:current?{id:current.id,status:current.bindingStatus,unionid:current.unionid}:null};
+      const unionids=[...(activeIds.get(user.customerId)||[])];
+      return {...viewUsers.get(user.id),unionids,currentBinding:current?{id:current.id,status:current.bindingStatus,unionid:current.unionid}:null};
     });
     return {company,users,revision:state.revision};
   }
@@ -1195,7 +1205,8 @@ function companyDirectory(b){
   if(matches.length&&!companies.length)fail(companyAccessMessage,403);
   return {companies:companies.map(c=>({...c,personCount:companyAccountUsers(c.id).length})),revision:state.revision};
 }
-function createAccountBinding(user,customer,status,sales=demoSalesUser,actor='企微销售'){
+function createAccountBinding(user,customer,status,sales=demoSalesUser,actor='企微销售',remark=''){
+  if(typeof remark!=='string'||remark.length>200)fail('绑定备注最多填写200个字符');
   if(!customer.externalId||!customer.unionid)fail('所选企微客户身份信息不完整，无法关联');
   if(!user?.customerId)fail('请先创建EC账号，再进行关联');
   if(bindingForCustomer(customer,user.customerId))fail('该企微客户与EC账号已关联，请勿重复操作',409);
@@ -1210,7 +1221,7 @@ function createAccountBinding(user,customer,status,sales=demoSalesUser,actor='�
   const lead=automaticLoginLead(record);
   if(status==='automatic'&&!lead)fail('账号尚未匹配到市场线索',409);
   setLoginBinding(record,status,customer.unionid,sales,customer.externalId);
-  record.bindingActorRole=actor;return record;
+  record.bindingActorRole=actor;record.bindingRemark=status==='manual'?remark.trim():'';return record;
 }
 function prepareMeetingRevision(){
   if(state.meetingRevision===1)return false;
@@ -1289,13 +1300,19 @@ const hasLogin=(p,a)=>state.events.some(e=>e.person===p&&e.account===a);
 function latest(a){return state.events.filter(e=>e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)).at(-1)?.person}
 function relations(){const keys=new Set([...state.events,...state.bindings].map(e=>e.person+':'+e.account));return [...keys].map(key=>{const [p,a]=key.split(':'),logs=state.events.filter(e=>e.person===p&&e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)),binding=state.bindings.find(b=>b.person===p&&b.account===a),current=latest(a)===p;return {person:p,account:a,code:account(a).code,company:account(a).company,unionid:person(p).unionid,login:logs.length>0,manual:!!binding,blocked:blocked(p,a),count:logs.length,first:logs[0]?.time||null,last:logs.at(-1)?.time||null,current,binding:binding||null}})}
 function view(){
-  const users=state.directory.users.map((user,index)=>({
-    customerCategory:demoCustomerCategories[index%demoCustomerCategories.length],
-    customerType:demoCustomerTypes[index%demoCustomerTypes.length],
-    customerChannel:demoCustomerChannels[Math.floor(index/demoCustomerTypes.length)%demoCustomerChannels.length],
-    ...user
-  }));
-  return {...state,directory:{...state.directory,users},currentSales:demoSalesUser,bindingSalesUsers,relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
+  const userIndex=new Map(state.directory.users.map((user,index)=>[user.id,index]));
+  const users=state.directory.users.map(user=>{
+    const i=userIndex.get(user.sourceUserId)??userIndex.get(user.id);
+    return {customerCategory:demoCustomerCategories[i%demoCustomerCategories.length],
+      customerType:demoCustomerTypes[i%demoCustomerTypes.length],
+      customerChannel:demoCustomerChannels[Math.floor(i/3)%demoCustomerChannels.length],...user};
+  });
+  const records=state.directory.records.map(r=>{
+    // Only the predefined automatic login fixtures have a known example time without a write event.
+    const sampleTime=automaticLoginExamples[r.id]&&r.bindingStatus==='automatic'?'2026-11-11T10:20:00+08:00':null;
+    return {...r,boundAt:r.unionid?(r.boundAt||r.bindingUpdatedAt||r.modifiedAt||sampleTime):null};
+  });
+  return {...state,directory:{...state.directory,users,records},currentSales:demoSalesUser,bindingSalesUsers,relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
     accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
 }
 
@@ -1303,7 +1320,7 @@ function preview(b){if(!['short','long'].includes(b.mode))fail('请选择短期�
  const result={id:crypto.randomUUID(),revision:state.revision,time:new Date().toISOString(),mode:b.mode,codes,mapped,candidates:[...hits.values()],exceptions};snapshots.set(result.id,result);if(snapshots.size>100)snapshots.delete(snapshots.keys().next().value);return result}
 function action(b){const actor=b.actor;
  if(['search-companies','company-people'].includes(b.action))return companyDirectory(b);
- if(['bind-login','bind','link-lead'].includes(b.action)&&actor!=='企微销售')fail('后台仅支持解绑，请在企微侧边栏关联',403);
+ if(['bind-login','bind','link-lead'].includes(b.action)&&actor!=='企微销售')fail('请使用企微侧边栏或后台人工绑定入口',403);
  if(['unbind-login','unbind','unlink-lead'].includes(b.action)&&actor==='企微销售')fail('请在后台解除绑定',403);
  if(b.action==='profile-tags'){
   const customer=person(b.person);
@@ -1326,7 +1343,7 @@ function action(b){const actor=b.actor;
     const user=state.directory.users.find(u=>u.id===b.id),company=state.reporting.companies.find(c=>c.id===user?.companyId);
     if(!canQueryCompany(company,b.person))fail(companyAccessMessage,403);
     if(!binding||Object.keys(binding).length!==4||binding.bindingStatus!=='manual'||binding.salesUserId!==demoSalesUser.userId||binding.salesUserName!==demoSalesUser.userName||binding.unionid!==customer.unionid)fail('请使用当前企微客户及销售身份关联');
-    createAccountBinding(user,customer,'manual',demoSalesUser,actor);
+    createAccountBinding(user,customer,'manual',demoSalesUser,actor,b.remark);
   }else{
     if(!['后台管理员','销售主管','IT Admin'].includes(actor))fail('仅后台管理员可解除绑定',403);
     if(record.bindingStatus==='automatic')fail('自动关联记录不能人工解绑',409);

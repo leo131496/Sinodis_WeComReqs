@@ -37,7 +37,15 @@
   }
   function prepareMeetingReports(directory){
     let changed=false;
-    for(const [index,task] of directory.tasks.entries()){
+    const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
+    const friends=new Set(directory.contacts.filter(c=>c.externalId&&c.isFriend!==false).map(friendKey));
+    for(const task of directory.tasks){
+      // Save the friend roster at selection so later contact changes cannot rewrite this task.
+      if(!Array.isArray(task.friendKeys)){
+        task.friendKeys=unique(task.targets.filter(t=>t.externalId&&t.isFriend!==false&&
+          (t.isFriend===true||friends.has(friendKey(t)))).map(friendKey));
+        changed=true;
+      }
       if(task.meetingMetricsVersion===1)continue;
       task.environment=task.environment||(['WECOM-003','SAMPLE-005','SAMPLE-010'].includes(task.id)?'test':'formal');
       task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
@@ -73,7 +81,10 @@
     const successful=[...recipients.values()].filter(t=>t.delivery==='sent').length;
     const clicks=new Set((task.clicks||[]).map(c=>c.personKey).filter(key=>recipients.get(key)?.delivery==='sent'));
     const companies=taskCompanies(task);
-    return {accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
+    const roster=new Set(task.friendKeys||[]);
+    const addedFriends=unique(task.targets.filter(t=>t.externalId&&t.isFriend!==false)
+      .map(t=>(t.corpId||'demo-corp')+':'+t.externalId).filter(key=>roster.has(key))).length;
+    return {addedFriends,accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
       successful,successRate:recipients.size?successful/recipients.size:null,clicked:task.clickTracking?clicks.size:null,ctr:task.clickTracking&&successful?clicks.size/successful:null};
   }
   function bindingOverview(state){
