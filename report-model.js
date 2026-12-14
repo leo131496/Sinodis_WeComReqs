@@ -35,6 +35,47 @@
     const count=rows=>unique(rows.map(c=>String(c.code).trim())).length;
     return {expected:count(companies.filter(c=>c.users.some(u=>u.sent||(u.delivery&&u.delivery!=='not_targeted')))),actual:count(companies.filter(c=>c.sent))};
   }
+  function prepareMeetingReports(directory){
+    let changed=false;
+    for(const [index,task] of directory.tasks.entries()){
+      if(task.meetingMetricsVersion===1)continue;
+      task.environment=task.environment||(['WECOM-003','SAMPLE-005','SAMPLE-010'].includes(task.id)?'test':'formal');
+      task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
+      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'示例群发链接，用于演示点击统计'};
+      task.clickTracking=Boolean(task.attachment?.type==='link');
+      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'示例点击数据'})):[];
+      for(const company of task.ledger?.companies||[])for(const [i,user] of company.users.entries()){
+        if(!user.role)user.role=['Admin','采购','Chef'][i%3];
+      }
+      task.conversionStatus='pending-source';task.meetingMetricsVersion=1;changed=true;
+    }
+    return changed;
+  }
+  function taskCompanies(task,owner=''){
+    const clicked=new Set((task.clicks||[]).map(c=>c.personKey));
+    return task.ledger.companies.filter(hasCompanyCode).map(company=>{
+      const users=company.users.filter(u=>u.delivery!=='not_targeted').flatMap(user=>{
+        const receipts=task.targets.filter(t=>personKey(t)===user.key&&(!owner||t.sender===owner));
+        if(!receipts.length)return [];
+        const receipt=receipts.find(t=>t.delivery==='sent')||receipts.find(t=>t.delivery==='failed')||receipts[0];
+        const sent=receipts.some(t=>t.delivery==='sent');
+        return [{...user,sent,delivery:receipt.delivery,senders:unique(receipts.map(t=>t.sender)),clicked:task.clickTracking?(sent&&clicked.has(user.key)):null}];
+      });
+      const coveredUsers=users.filter(u=>u.sent).length;
+      return {...company,users,sent:coveredUsers>0,coveredUsers,taskOwners:unique(users.flatMap(u=>u.senders)),expectedUsers:users.length,
+        linkedCustomers:unique(users.flatMap(u=>u.customerIds)).length,successRate:users.length?coveredUsers/users.length:null,
+        clickedUsers:task.clickTracking?users.filter(u=>u.clicked).length:null};
+    }).filter(c=>c.users.length);
+  }
+  function taskMetrics(task){
+    const recipients=new Map();
+    for(const target of task.targets){const key=personKey(target),existing=recipients.get(key);if(!existing||target.delivery==='sent')recipients.set(key,target);}
+    const successful=[...recipients.values()].filter(t=>t.delivery==='sent').length;
+    const clicks=new Set((task.clicks||[]).map(c=>c.personKey).filter(key=>recipients.get(key)?.delivery==='sent'));
+    const companies=taskCompanies(task);
+    return {accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
+      successful,successRate:recipients.size?successful/recipients.size:null,clicked:task.clickTracking?clicks.size:null,ctr:task.clickTracking&&successful?clicks.size/successful:null};
+  }
   function bindingOverview(state){
     const companies=new Map(),companyCodes=new Map();
     for(const company of state.reporting.companies){
@@ -99,7 +140,7 @@
       tasks.push({id:'SAMPLE-'+String(index+1).padStart(3,'0'),name:subjects[stateIndex]+'（'+['一','二','三'][batch]+'）',time:createdAt,message:'您好，'+subjects[stateIndex]+'信息已更新。本期提供产品资料、应用建议及服务安排，请查收；如有需要，请联系您的专属销售。',targets});
     }
     const directory={sampleVersion:2,companies,leads,contacts,tasks,companySource:'市场线索－公司',syncedAt:'2026-11-30T04:00:00.000Z'};
-    prepareCompanyDetails(directory);saveLedgers(directory);return directory;
+    prepareCompanyDetails(directory);saveLedgers(directory);prepareMeetingReports(directory);return directory;
   }
   function resolve(target,directory){
     if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
@@ -181,6 +222,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
+  const model={prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);

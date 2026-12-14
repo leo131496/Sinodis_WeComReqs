@@ -34,22 +34,15 @@ async function saveProfileTags(){
 }
 function associatedEntries(){
   if(!serverState)return [];
-  const customer=serverState.people.find(p=>p.id===selected);
-  const manualRecords=new Map(serverState.directory.records
-    .filter(record=>record.bindingStatus==='manual'&&record.unionid===customer?.unionid)
-    .map(record=>[record.id,record]));
-  const manualEntries=serverState.directory.users.filter(user=>manualRecords.has(user.id)).map(user=>{
-    const record=manualRecords.get(user.id),company=directoryCompany(user);
-    return {key:'directory:'+user.id,customerId:user.customerId,personName:user.name,phone:user.phone,customerFields:customerFields(user),
-      company:company?.name,companyCode:company?.code,unionid:record.unionid,bindingStatus:'manual',boundAt:record.bindingUpdatedAt||''};
-  }).sort((a,b)=>b.boundAt.localeCompare(a.boundAt));
-  const loginEntries=marketFor(selected).map(id=>{
-    const account=serverState.accounts.find(a=>a.id===id);
-    const manual=serverState.relations.some(r=>r.person===selected&&r.account===id&&r.manual)||
-      manualEntries.some(entry=>entry.customerId===id&&entry.companyCode===account?.code);
-    return {key:id,customerId:id,company:account?.company,bindingStatus:manual?'manual':'automatic'};
-  });
-  return [...manualEntries,...loginEntries];
+  const customer=serverState.people.find(p=>p.id===selected),seen=new Set();
+  return serverState.directory.records.filter(r=>r.unionid&&['manual','automatic'].includes(r.bindingStatus)&&(r.externalUserId===customer?.externalId||(!r.externalUserId&&r.unionid===customer?.unionid)))
+    .sort((a,b)=>(b.bindingUpdatedAt||'').localeCompare(a.bindingUpdatedAt||''))
+    .flatMap(record=>{
+      const user=serverState.directory.users.find(u=>u.id===record.id);
+      if(!user?.customerId||seen.has(user.customerId))return [];
+      seen.add(user.customerId);const company=directoryCompany(user),account=serverState.accounts.find(a=>a.id===user.customerId);
+      return [{key:'directory:'+user.id,profileKey:account?account.id:'directory:'+user.id,customerId:user.customerId,company:company?.name,companyCode:company?.code,bindingStatus:record.bindingStatus,boundAt:record.bindingUpdatedAt||''}];
+    });
 }
 function linkedEntryMarkup(entry){
   const title=entry.personName?(entry.customerId?'EC账号 '+entry.customerId:entry.personName):'EC登录账号 '+entry.customerId;
@@ -59,20 +52,25 @@ function linkedEntryMarkup(entry){
 }
 function linkedLeadsMarkup(){
   const entries=associatedEntries();
-  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>绑定账号 <span>${entries.length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite"><div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无绑定账号</p>'}</div></div></section>`;
+  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>${esc(serverState?.config.bindingModuleName||'绑定账号')} <span>${entries.length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite"><div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无绑定账号</p>'}</div></div></section>`;
 }
 renderHome=function(){return portraitMarkup()+linkedLeadsMarkup();};
 renderDetail=function(){
   const entry=associatedEntries().find(item=>item.key===detailAccount);
   if(!entry)return '<p class="empty">暂无该账号的资料</p>';
-  const profile=serverState.accountProfiles.find(p=>p.accountKey===entry.key&&(!p.person||p.person===selected));
+  const profile=serverState.accountProfiles.find(p=>p.accountKey===(entry.profileKey||entry.key)&&(!p.person||p.person===selected));
   const enabled=new Set(serverState.config.fields),groups=new Map();
   for(const field of serverState.fieldDefinitions){
     if(!enabled.has(field.key))continue;
     if(!groups.has(field.group))groups.set(field.group,[]);
     groups.get(field.group).push(field);
   }
-  return [...groups].map(([title,fields])=>`<section class="detail-group"><h2>${esc(title)}</h2>${fields.map(f=>`<div class="field" data-profile-field="${esc(f.key)}"><span>${esc(f.label)}</span><strong>${esc(profile?.fields[f.key]??'—')}</strong></div>`).join('')}</section>`).join('')||'<p class="empty">暂无可展示的账号资料</p>';
+  const freshness=serverState.accountDataSync||{};
+  const syncText=title=>{
+    const sources=title==='公司与客户'?[freshness.scrm,freshness.sf]:title==='购买与订单'?[freshness.bigdata]:[freshness.scrm];
+    return sources.filter(Boolean).map(s=>`${s.source} · 数据截至 ${s.updatedAt} · ${s.cadence}`).join('<br>');
+  };
+  return [...groups].map(([title,fields])=>`<section class="detail-group"><h2>${esc(title)}</h2><p class="profile-freshness">${syncText(title)}</p>${fields.map(f=>`<div class="field" data-profile-field="${esc(f.key)}"><span>${esc(f.label)}</span><strong>${esc(profile?.fields[f.key]??'—')}</strong></div>`).join('')}</section>`).join('')||'<p class="empty">暂无可展示的账号资料</p>';
 };
 function bindingModuleMarkup(){
   if(companyId)return '<div id="company-results" aria-live="polite"></div>';
@@ -106,17 +104,16 @@ function renderCompanyResults(){
   if(!directoryResult){el.innerHTML='<p class="empty" role="status">正在查询…</p>';return;}
   if(directoryResult.error){el.innerHTML=`<p class="empty" role="alert">${esc(directoryResult.error)}</p>`;return;}
   if(!companyId){
-    el.innerHTML=directoryResult.companies.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${c.personCount} 位人员</small></span><span>查看人员 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
+    el.innerHTML=directoryResult.companies.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${c.personCount?c.personCount+' 个EC账号':'暂无EC账号'}</small></span><span>查看账号 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
     return;
   }
   const {company,users}=directoryResult;
   el.innerHTML=users.map(user=>{
-    const fields=[
-      ['contact-用户姓名',user.name],['手机号码',user.phone],...customerFields(user),
-      ['Customer ID',user.customerId||'—'],['Customer Code',company.code||'—'],['unionid','—']
-    ];
-    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>${esc(user.name)}</strong><button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · ${esc(user.name)}">待关联</button></div>${directoryFields(fields)}</article>`;
-  }).join('')||'<p class="empty">该公司暂无待关联人员。</p>';
+    const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code]];
+    const status=user.currentBinding?`<span class="tag ${user.currentBinding.status}">已关联 · ${bindingLabels[user.currentBinding.status]}</span>`:`<button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · EC账号 ${esc(user.customerId)}">待关联</button>`;
+    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
+  }).join('')||'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
+
 }
 function searchDirectory(){
   if(!companyQuery.trim())return;
@@ -138,9 +135,9 @@ render=function(){
   screen.scrollTop=scrollTop;
 };
 function confirmDirectoryBinding(id){
-  const record=directoryRecord(id),user=serverState?.directory.users.find(item=>item.id===id);
-  if(!user||!isPendingBinding(record)||mobilePending)return;
-  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>请确认是否和【${esc(user.name)}】进行建联</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+  const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
+  if(!user||user.currentBinding||!record||mobilePending)return;
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}</p><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
 }
 async function bindDirectoryUser(form){
   if(mobilePending)return;
