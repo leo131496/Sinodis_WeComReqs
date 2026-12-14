@@ -24,11 +24,18 @@ function filterForm(kind){
   const f=reportFilter(),statuses=kind==='tasks'?statusLabels:{sent:'已发送',unsent:'未发送'};
   return `<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>${kind==='tasks'?'群发任务 / 内容':'姓名 / 手机号码 / 邮箱 / ID'}<input id="report-keyword" type="search" placeholder="${kind==='tasks'?'搜索任务名称或群发内容':'搜索用户信息'}" value="${esc(f.keyword)}"></label><label>${kind==='tasks'?'发送状态':'是否发送'}<select id="report-status"><option value="">全部状态</option>${Object.entries(statuses).map(([key,label])=>`<option value="${key}" ${f.status===key?'selected':''}>${label}</option>`).join('')}</select></label>${kind==='tasks'?`<label>发送时间<div class="report-date-range"><input id="report-from" type="date" aria-label="开始日期" value="${f.from}"><span>至</span><input id="report-to" type="date" aria-label="结束日期" value="${f.to}"></div></label>`:''}<div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>`;
 }
-function applyReportFilters(){const from=$('report-from')?.value||'',to=$('report-to')?.value||'';if(from&&to&&from>to){$('report-error').textContent='开始日期不能晚于结束日期。';return;}Object.assign(reportFilter(),{keyword:$('report-keyword').value.trim(),status:$('report-status')?.value||'',customerCode:$('report-company-code')?.value.trim()||'',salesUserId:$('report-sales-user-id')?.value.trim()||'',salesUserName:$('report-sales-user-name')?.value.trim()||'',owner:$('report-owner')?.value||'',customerStatus:$('report-customer-status')?.value||'',companyStatus:$('report-company-status')?.value||'',channel:$('report-channel')?.value||'',from,to,page:1});render();}
+function readReportFilters(){
+  return {keyword:$('report-keyword')?.value.trim()||'',status:$('report-status')?.value||'',customerCode:$('report-company-code')?.value.trim()||'',salesUserId:$('report-sales-user-id')?.value.trim()||'',salesUserName:$('report-sales-user-name')?.value.trim()||'',owner:$('report-owner')?.value||'',customerStatus:$('report-customer-status')?.value||'',companyStatus:$('report-company-status')?.value||'',channel:$('report-channel')?.value||'',from:$('report-from')?.value||'',to:$('report-to')?.value||''};
+}
+function invalidReportDates(f){return Boolean(f.from&&f.to&&f.from>f.to);}
+function applyReportFilters(){
+  const f=readReportFilters();
+  if(invalidReportDates(f)){$('report-error').textContent='开始日期不能晚于结束日期。';return false;}
+  Object.assign(reportFilter(),f,{page:1});render();return true;
+}
 function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',customerCode:'',salesUserId:'',salesUserName:'',owner:'',customerStatus:'',companyStatus:'',channel:'',from:'',to:'',page:1,...(location.hash==='#relations'?{scope:'legacy'}:{})});render();}
-function visibleTasks(){const f=reportFilter();return data.reporting.tasks.filter(t=>{const date=t.ledger.sendTime?new Date(new Date(t.ledger.sendTime).getTime()+8*3600000).toISOString().slice(0,10):'';return textMatches([t.name,t.message,t.id],f.keyword)&&(!f.status||t.ledger.status===f.status)&&(!f.from||(date&&date>=f.from))&&(!f.to||(date&&date<=f.to));}).sort((a,b)=>b.time.localeCompare(a.time));}
-function visibleRecords(records,kind){
-  const f=reportFilter();
+function visibleTasks(f=reportFilter()){return data.reporting.tasks.filter(t=>{const date=t.ledger.sendTime?new Date(new Date(t.ledger.sendTime).getTime()+8*3600000).toISOString().slice(0,10):'';return textMatches([t.name,t.message,t.id],f.keyword)&&(!f.status||t.ledger.status===f.status)&&(!f.from||(date&&date>=f.from))&&(!f.to||(date&&date<=f.to));}).sort((a,b)=>b.time.localeCompare(a.time));}
+function visibleRecords(records,kind,f=reportFilter()){
   return records.filter(r=>(kind!=='companies'||ReportModel.hasCompanyCode(r)&&textMatches([r.code],f.customerCode)&&['owner','customerStatus','companyStatus','channel'].every(key=>!f[key]||r[key]===f[key]))&&(!f.status||(f.status==='sent')===r.sent)&&textMatches(kind==='companies'?[r.name]:[r.name,r.phone,r.email,r.uid,...r.customerIds],f.keyword));
 }
 function pagedRows(rows){const f=reportFilter();f.page=Math.max(1,Math.min(f.page,Math.max(1,Math.ceil(rows.length/f.pageSize))));return rows.slice((f.page-1)*f.pageSize,f.page*f.pageSize);}
@@ -39,7 +46,12 @@ function pagination(total){
 }
 function setReportPage(page){reportFilter().page=page;render();document.querySelector('.report-pagination [aria-current=page]')?.focus({preventScroll:true});}
 function setReportPageSize(value){if(![5,10,20,50].includes(Number(value)))return;Object.assign(reportFilter(),{page:1,pageSize:Number(value)});render();$('report-page-size').focus({preventScroll:true});}
-function panelHeading(title,count){return `<header class="report-table-heading"><h2>${title}<span>${count}</span></h2><button data-zq-button id="export-report" onclick="exportReport()">导出列表</button></header>`;}
+function hasReportFilters(f){return ['keyword','status','customerCode','salesUserId','salesUserName','owner','customerStatus','companyStatus','channel','from','to'].some(key=>Boolean(f[key]));}
+function exportScopeText(f,count){return `${hasReportFilters(f)?'当前筛选结果':'全部数据'} · ${count} 条`;}
+function panelHeading(title,count){
+  const f=reportFilter();
+  return `<header class="report-table-heading"><h2>${title}<span>${count}</span></h2><div class="report-export"><span class="report-export-scope" id="export-scope" aria-live="polite">${exportScopeText(f,count)}</span><button data-zq-button id="export-report" onclick="exportReport()" title="按当前填写的筛选条件导出所有分页的数据，无需先点击查询" ${count?'':'disabled'}>${hasReportFilters(f)?'导出筛选结果':'导出全部'}</button></div></header>`;
+}
 function breadcrumb(task,company){return `<nav class="report-breadcrumb" aria-label="页面路径"><a href="#tasks">群发任务列表</a>${task?`<span>/</span>${company?`<a href="${reportHref(task.id)}">${esc(task.name)}</a>`:`<strong aria-current="page">${esc(task.name)}</strong>`}`:''}${company?`<span>/</span><strong aria-current="page">${esc(company.name)} · 用户明细</strong>`:''}</nav>`;}
 function taskContext(task){
   const counts=ReportModel.coverage(task.ledger);
@@ -50,8 +62,7 @@ function taskListPage(){
   return `<div class="report-source"><span class="report-demo-mark">演示数据</span><span>公司来源：后台「市场线索－公司」</span></div><div class="report-metrics"><div><span>公司总数</span><strong>${total}<small> 家</small></strong><p>仅统计有 Customer Code 的公司</p></div><div><span>群发任务总数</span><strong>${data.reporting.tasks.length}<small> 个</small></strong><p>点击详情查看公司发送明细与用户明细</p></div></div><section class="panel report-data" id="task-list">${panelHeading('群发任务列表',tasks.length)}${filterForm('tasks')}<div class="report-table-note">预计覆盖：任务计划触达的公司数；实际覆盖：本任务至少一位用户发送成功的公司数。均按 Customer Code 去重。</div>${table(['群发任务名称','群发内容','发送状态','发送时间','预计覆盖公司数量','实际覆盖公司数量','操作'],pagedRows(tasks).map(t=>{const counts=ReportModel.coverage(t.ledger);return [`<strong>${esc(t.name)}</strong><small>${esc(t.id)}</small>`,`<p class="report-message-excerpt">${esc(t.message)}</p>${t.attachment?tag('含链接卡片','blue'):''}`,taskStatusTag(t.ledger.status),time(t.ledger.sendTime),`<strong>${counts.expected}</strong> 家`,`<strong>${counts.actual}</strong> 家`,`<a class="detail-link" href="${reportHref(t.id)}">详情</a>`];}),'没有符合条件的群发任务。')}${pagination(tasks.length)}</section>`;
 }
 const bindingModeLabels={mixed:'自动＋人工',automatic:'仅自动关联',manual:'仅人工关联',unbound:'未绑定'};
-function visibleBindingCompanies(overview=ReportModel.bindingOverview(data)){
-  const f=reportFilter();
+function visibleBindingCompanies(overview=ReportModel.bindingOverview(data),f=reportFilter()){
   return overview.companies.filter(c=>textMatches([c.name,c.code],f.keyword)&&(!f.status||(f.status==='bound'?c.users>0:f.status==='automatic'?c.automatic>0:f.status==='manual'?c.manual>0:c.mode===f.status)));
 }
 function bindingDashboardPage(){
@@ -125,8 +136,7 @@ function confirmRelationAction(id,unlink){
 }
 document.addEventListener('click',event=>{const button=event.target.closest('[data-relation-id]');if(button)confirmRelationAction(button.dataset.relationId,button.dataset.relationAction==='unbind');});
 const loginBindingLabels={automatic:'自动关联',manual:'人工关联'};
-function visibleLoginHistory(){
-  const f=reportFilter();
+function visibleLoginHistory(f=reportFilter()){
   return data.directory.users.map(user=>({user,record:data.directory.records.find(r=>r.id===user.id),company:data.reporting.companies.find(c=>c.id===user.companyId)})).filter(({user,record,company})=>record&&(!f.status||record.bindingStatus===f.status)&&textMatches([record.salesUserId],f.salesUserId||'')&&textMatches([record.salesUserName],f.salesUserName||'')&&textMatches([user.oneId,user.customerId,record.unionid,user.name,user.phone,company?.name,company?.code,record.salesUserId,record.salesUserName],f.keyword)).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
 }
 function loginHistoryPage(){
@@ -160,15 +170,32 @@ function dashboardPage(){
   return company?userListPage(task,company):task?companyListPage(task):taskListPage();
 }
 function csvDownload(rows,filename){const content='\uFEFF'+rows.map(row=>row.map(value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function exportReport(){
+function reportExportData(f=reportFilter()){
   const {task,company}=reportContext();let rows,name;
-  if(location.hash==='#binding-dashboard'){rows=[['公司名称','Customer Code','绑定用户数（去重）','自动关联用户数','人工关联用户数','关联情况'],...visibleBindingCompanies().map(c=>[c.name,c.code,c.users,c.automatic,c.manual,bindingModeLabels[c.mode]])];name='公司绑定清单';}
-  else if(location.hash==='#login-history'){rows=[['OneID','LeadsID','用户名称','手机号码','Customer ID','Customer Code','UnionID','绑定状态','企微销售用户ID','企微销售用户名称','最近修改'],...visibleLoginHistory().map(({user,record,company})=>[user.oneId,record.leadId,user.name,user.phone,user.customerId,company?.code,record.unionid,loginBindingLabels[record.bindingStatus],record.salesUserId,record.salesUserName,time(record.bindingUpdatedAt)])];name='尊享购绑定关系';}
+  if(location.hash==='#binding-dashboard'){rows=[['公司名称','Customer Code','绑定用户数（去重）','自动关联用户数','人工关联用户数','关联情况'],...visibleBindingCompanies(undefined,f).map(c=>[c.name,c.code,c.users,c.automatic,c.manual,bindingModeLabels[c.mode]])];name='公司绑定清单';}
+  else if(location.hash==='#login-history'){rows=[['OneID','LeadsID','用户名称','手机号码','Customer ID','Customer Code','UnionID','绑定状态','企微销售用户ID','企微销售用户名称','最近修改'],...visibleLoginHistory(f).map(({user,record,company})=>[user.oneId,record.leadId,user.name,user.phone,user.customerId,company?.code,record.unionid,loginBindingLabels[record.bindingStatus],record.salesUserId,record.salesUserName,time(record.bindingUpdatedAt)])];name='尊享购绑定关系';}
   else if(location.hash==='#relations'){rows=[['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改'],...visibleRelations().map(({user,record})=>[user.oneId,record.customerId,user.unionid,user.name,record.leadId,record.leadId?'已关联':'未关联',time(record.modifiedAt)])];name='对应关系';}
   else if(location.hash==='#leads'){rows=[['姓名','手机号码','公司名称','Customer ID','Customer Code'],...visibleLinkedLeads().map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode])];name='关联线索';}
-  else if(company){rows=[['姓名','手机号码','邮箱','Customer ID','UID','是否发送'],...visibleRecords(company.users,'users').map(u=>[u.name,u.phone,u.email,u.customerIds.join(';'),u.uid,u.sent?'已发送':'未发送'])];name=task.id+'-'+company.id+'-用户明细';}
-  else if(task){rows=[['公司名称','Customer Code','客户状态','公司状态','归属人','客户渠道','是否发送','覆盖用户数量'],...visibleRecords(task.ledger.companies,'companies').map(c=>[c.name,c.code,c.customerStatus,c.companyStatus,c.owner,c.channel,c.sent?'已发送':'未发送',c.coveredUsers])];name=task.id+'-公司发送明细';}
-  else{rows=[['群发任务名称','群发内容','发送状态','发送时间','预计覆盖公司数量','实际覆盖公司数量'],...visibleTasks().map(t=>{const counts=ReportModel.coverage(t.ledger);return [t.name,t.message,statusLabels[t.ledger.status],time(t.ledger.sendTime),counts.expected,counts.actual];})];name='群发任务列表';}
-  csvDownload(rows,name+'.csv');
+  else if(company){rows=[['公司名称','Customer Code','客户状态','公司状态','归属人','客户渠道','姓名','手机号码','邮箱','Customer ID','UID','是否发送'],...visibleRecords(company.users,'users',f).map(u=>[company.name,company.code,company.customerStatus,company.companyStatus,company.owner,company.channel,u.name,u.phone,u.email,u.customerIds.join(';'),u.uid,u.sent?'已发送':'未发送'])];name=task.id+'-'+company.id+'-用户明细';}
+  else if(task){rows=[['公司名称','Customer Code','客户状态','公司状态','归属人','客户渠道','是否发送','覆盖用户数量'],...visibleRecords(task.ledger.companies,'companies',f).map(c=>[c.name,c.code,c.customerStatus,c.companyStatus,c.owner,c.channel,c.sent?'已发送':'未发送',c.coveredUsers])];name=task.id+'-公司发送明细';}
+  else{rows=[['群发任务名称','群发内容','发送状态','发送时间','预计覆盖公司数量','实际覆盖公司数量'],...visibleTasks(f).map(t=>{const counts=ReportModel.coverage(t.ledger);return [t.name,t.message,statusLabels[t.ledger.status],time(t.ledger.sendTime),counts.expected,counts.actual];})];name='群发任务列表';}
+  return {rows,name};
 }
+function updateReportExport(){
+  const button=$('export-report');if(!button||!data)return;
+  const f=readReportFilters(),invalid=invalidReportDates(f),count=invalid?0:reportExportData(f).rows.length-1;
+  $('export-scope').textContent=invalid?'请检查日期范围':exportScopeText(f,count);
+  button.textContent=hasReportFilters(f)?'导出筛选结果':'导出全部';button.disabled=invalid||count===0;
+  if($('report-error'))$('report-error').textContent=invalid?'开始日期不能晚于结束日期。':'';
+}
+function exportReport(){
+  // Include draft filter inputs, even when the user has not clicked Query yet.
+  if(!applyReportFilters())return;
+  const {rows,name}=reportExportData();
+  if(rows.length<=1){toast('没有符合条件的可导出数据。');return;}
+  csvDownload(rows,name+'.csv');
+  toast(`已导出 ${rows.length-1} 条记录。`);
+}
+for(const event of ['input','change'])document.addEventListener(event,e=>{if(e.target.closest('.report-filters'))updateReportExport();});
+
 window.addEventListener('hashchange',()=>{if(data){render();window.scrollTo(0,0);$('page-title').focus({preventScroll:true});}});
