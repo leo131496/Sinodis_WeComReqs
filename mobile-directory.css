@@ -59,3 +59,10 @@ body{min-height:0}
 .directory-confirm label span{font-weight:400;color:#718495}
 .directory-confirm textarea{display:block;resize:vertical;margin:0 0 14px;line-height:1.5;font:inherit;color:#344553}
 .company-person .field strong{overflow-wrap:anywhere;white-space:normal}
+
+.directory-help{background:#f1f6fb;padding:12px 14px;margin:0 0 10px;border:1px solid #dce6f1;border-radius:7px;font-size:13px;color:#32546e}
+.directory-help p{margin:4px 0 0;font-size:12px;line-height:1.65}
+.company-person .customer-link-action,.company-person .customer-link-state{font:500 13px/1.4 "PingFang SC",sans-serif;min-height:36px;padding:7px 12px;white-space:nowrap;border-radius:5px}
+.company-person .customer-link-action{background:#b95000;color:white;border:1px solid #b95000}
+.company-person .customer-link-state{background:#e9f5f0;color:#19624f;border:1px solid transparent}
+.company-person .customer-link-state span{margin-left:3px}.duplicate-info{padding:4px 0 10px}.duplicate-info strong{font-size:15px;color:#233d53}.duplicate-info p{color:#5b7286;line-height:1.7;margin:12px 0 22px}

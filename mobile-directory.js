@@ -1,5 +1,6 @@
 /* Company lookup and customer 360 share the service's live lead associations. */
 const previousMobileRender=render;
+const sessionSalesId=new URLSearchParams(location.search).get('sales')==='wecom-sales-002'?'wecom-sales-002':'wecom-sales-001';
 let companyQuery='',companyId=null,companySearched=false;
 let directoryResultKey='',directoryResult=null;
 let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
@@ -18,7 +19,7 @@ function portraitMarkup(){
   const name=personLabel(selected),phone=selected==='X'?'15000816103':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
   const leadSummary=customer?.leadSummary||{};
   const fields=[['姓名',leadSummary.name],['手机号',leadSummary.phone],['公司',leadSummary.company],['SF Customer Code',leadSummary.customerCode],['客户状态',leadSummary.customerStatus],['客户渠道',leadSummary.channel],['销售人名称',leadSummary.salesName],['销售人ID',leadSummary.salesId],['邮箱',leadSummary.email]];
-  return `<section class="portrait-card current-portrait"><header class="portrait-identity"><div class="portrait-avatar">${selected==='X'?'<img src="./customer-avatar.png" alt="学沫卡罗头像">':silhouette}</div><div><h1>${esc(name)} <span class="wechat-label">@微信</span></h1><p class="portrait-remark">${esc(name)}</p></div></header><div class="portrait-contact"><div class="portrait-summary-heading"><h2>概要信息</h2><button data-zq-button="text" class="link portrait-more" id="profile-more" aria-expanded="${profileExpanded}" onclick="profileExpanded=!profileExpanded;render()">${profileExpanded?'收起资料':'查看更多'}</button></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div>${fields.map(([label,value])=>`<div><dt>${esc(label)} <span class="lead-source-label">市场线索</span></dt><dd>${esc(value||'—')}</dd></div>`).join('')}${profileExpanded?`<div><dt>企微客户ID</dt><dd>${esc(customer?.externalId||'—')}</dd></div><div><dt>unionid</dt><dd>${esc(customer?.unionid||'—')}</dd></div>`:''}</dl></div><section class="portrait-tags"><div class="portrait-tags-heading"><h2>致趣标签</h2><button data-zq-button="text" class="link" id="profile-tags-edit" onclick="editProfileTags()">编辑</button>${tags.length>3?`<button data-zq-button="text" class="link" id="profile-tags-expand" aria-expanded="${tagsExpanded}" onclick="tagsExpanded=!tagsExpanded;render()">${tagsExpanded?'收起':'展开'}</button>`:''}</div><div class="portrait-tag-list ${tagsExpanded?'expanded':''}">${(tagsExpanded?tags:tags.slice(0,3)).map(tag=>`<span>${esc(tag)}</span>`).join('')||'<span class="no-tags">暂无标签</span>'}</div></section><div class="portrait-members"><span>添加成员</span>${selected==='X'?'<img class="portrait-member-avatars" src="./customer-members.png" alt="学沫卡罗的添加成员">':'<span class="portrait-member">'+esc(customer?.sender||'—')+'</span>'}</div></section>`;
+  return `<section class="portrait-card current-portrait"><header class="portrait-identity"><div class="portrait-avatar">${selected==='X'?'<img src="./customer-avatar.png" alt="学沫卡罗头像">':silhouette}</div><div><h1>${esc(name)} <span class="wechat-label">@${customer?.contactType==='wecom'?'企业微信':'微信'}</span></h1><p class="portrait-remark">${esc(name)}</p></div></header><div class="portrait-contact"><div class="portrait-summary-heading"><h2>概要信息</h2><button data-zq-button="text" class="link portrait-more" id="profile-more" aria-expanded="${profileExpanded}" onclick="profileExpanded=!profileExpanded;render()">${profileExpanded?'收起资料':'查看更多'}</button></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div>${fields.map(([label,value])=>`<div><dt>${esc(label)} <span class="lead-source-label">市场线索</span></dt><dd>${esc(value||'—')}</dd></div>`).join('')}${profileExpanded?`<div><dt>企微客户ID</dt><dd>${esc(customer?.externalId||'—')}</dd></div><div><dt>unionid</dt><dd>${esc(customer?.unionid||'—')}</dd></div>`:''}</dl></div><section class="portrait-tags"><div class="portrait-tags-heading"><h2>致趣标签</h2><button data-zq-button="text" class="link" id="profile-tags-edit" onclick="editProfileTags()">编辑</button>${tags.length>3?`<button data-zq-button="text" class="link" id="profile-tags-expand" aria-expanded="${tagsExpanded}" onclick="tagsExpanded=!tagsExpanded;render()">${tagsExpanded?'收起':'展开'}</button>`:''}</div><div class="portrait-tag-list ${tagsExpanded?'expanded':''}">${(tagsExpanded?tags:tags.slice(0,3)).map(tag=>`<span>${esc(tag)}</span>`).join('')||'<span class="no-tags">暂无标签</span>'}</div></section><div class="portrait-members"><span>添加成员</span>${selected==='X'?'<img class="portrait-member-avatars" src="./customer-members.png" alt="学沫卡罗的添加成员">':'<span class="portrait-member">'+esc(customer?.sender||'—')+'</span>'}</div></section>`;
 }
 function editProfileTags(){
   const customer=serverState?.people.find(p=>p.id===selected);if(!customer)return;
@@ -34,7 +35,7 @@ async function saveProfileTags(){
 function associatedEntries(){
   if(!serverState)return [];
   const customer=serverState.people.find(p=>p.id===selected),seen=new Set();
-  return serverState.directory.records.filter(r=>r.unionid&&['manual','automatic'].includes(r.bindingStatus)&&(r.externalUserId===customer?.externalId||(!r.externalUserId&&r.unionid===customer?.unionid)))
+  return serverState.directory.records.filter(r=>ReportModel.isBound(r)&&ReportModel.sameCustomer(r,customer))
     .sort((a,b)=>(b.bindingUpdatedAt||'').localeCompare(a.bindingUpdatedAt||''))
     .flatMap(record=>{
       const user=serverState.directory.users.find(u=>u.id===record.id);
@@ -86,7 +87,7 @@ function directoryQueryKey(){return JSON.stringify([selected,companyId,companyQu
 async function loadDirectoryResults(key){
   directoryResultKey=key;directoryResult=null;
   try{
-    const body={actor:'企微销售',person:selected,...(companyId?{action:'company-people',companyId}:{action:'search-companies',keyword:companyQuery})};
+    const body={actor:'企微销售',person:selected,sessionSalesId,...(companyId?{action:'company-people',companyId}:{action:'search-companies',keyword:companyQuery})};
     const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'查询失败，请重试。');
@@ -107,11 +108,16 @@ function renderCompanyResults(){
     return;
   }
   const {company,users}=directoryResult;
-  el.innerHTML=users.map(user=>{
+  const customer=serverState.people.find(p=>p.id===selected);
+  const description=customer?.unionid?'同一客户与同一 EC 账号只可关联一次。':ReportModel.bindingIdentity(customer)?'当前客户为企微联系人，使用本企业的外部联系人 ID 识别。相同客户与账号只能关联一次。':'缺少客户身份信息，请同步企微外部联系人后重试。';
+  const summary=`<aside class="directory-help"><strong>当前客户　${esc(customer.name)}</strong><p>${description}</p></aside>`;
+  const cards=users.map(user=>{
     const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code],['UnionID',user.unionids?.join('、')||'—']];
-    const status=user.currentBinding?`<span class="tag ${user.currentBinding.status}">已关联 · ${bindingLabels[user.currentBinding.status]}</span>`:`<button class="tag pending" data-bind-login="${esc(user.id)}" aria-label="待关联 · EC账号 ${esc(user.customerId)}">待关联</button>`;
+    if(user.externalIds?.length)fields.push(['企微外部联系人 ID',user.externalIds.join('、')]);
+    const status=user.currentBinding?`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state" aria-label="已关联，查看说明，EC账号 ${esc(user.customerId)}">已关联 <span aria-hidden="true">ⓘ</span></button>`:`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${ReportModel.bindingIdentity(customer)?'':'disabled'}>关联当前客户</button>`;
     return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
-  }).join('')||'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
+  }).join('');
+  el.innerHTML=cards?summary+cards:'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
 
 }
 function searchDirectory(){
@@ -135,20 +141,30 @@ render=function(){
 };
 function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
-  if(!user||user.currentBinding||!record||mobilePending)return;
-  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}</p><label for="binding-remark">绑定备注 <span>（选填）</span></label><textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+  if(!user||!record||mobilePending)return;
+  if(user.currentBinding){
+    openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong><p>${esc(personLabel(selected))} 与 EC 账号 ${esc(user.customerId)} 已建立关联。更换销售或关联方式，均不能重复提交。</p><button data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
+    return;
+  }
+  const current=serverState.people.find(c=>c.id===selected);
+  if(!ReportModel.bindingIdentity(current)){toast('缺少客户身份信息，请同步企微外部联系人后重试');return;}
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}${current.unionid?'':`<br>企微外部联系人 ID　${esc(current.externalId)}`}</p><label for="binding-remark">绑定备注 <span>（选填）</span></label><textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
 }
 async function bindDirectoryUser(form){
   if(mobilePending)return;
   const {id,version,person}=form.dataset;
-  const sales=serverState.currentSales,customer=serverState.people.find(item=>item.id===person);
+  const sales=serverState.bindingSalesUsers.find(s=>s.userId===sessionSalesId),customer=serverState.people.find(item=>item.id===person);
   const sheet=document.getElementById('sheet');
   const buttons=sheet.querySelectorAll('button');
   sheet.setAttribute('aria-busy','true');
   buttons.forEach(button=>button.disabled=true);
   try{
-    const result=await mobileAction({action:'bind-login',id,person,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
-    if(!result)return;
+    const result=await mobileAction({action:'bind-login',id,person,sessionSalesId,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
+    if(!result){
+      const message=document.getElementById('toast').textContent;
+      if(message===ReportModel.duplicateMessage){closeSheet();await refreshState();toast(message);}
+      return;
+    }
   }finally{
     sheet.removeAttribute('aria-busy');
     buttons.forEach(button=>button.disabled=false);
@@ -159,6 +175,7 @@ async function bindDirectoryUser(form){
 }
 document.addEventListener('click',event=>{
   const detail=event.target.closest('[data-account-detail]');if(detail)openDetail(detail.dataset.accountDetail,route==='home'?'home':'leads');
+  const bound=event.target.closest('[data-bound-info]');if(bound)confirmDirectoryBinding(bound.dataset.boundInfo);
   const pending=event.target.closest('[data-bind-login]');if(pending)confirmDirectoryBinding(pending.dataset.bindLogin);
   const company=event.target.closest('[data-company]');if(company)openCompanyPeople(company.dataset.company);
 });

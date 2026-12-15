@@ -9,8 +9,11 @@
 </style>
 <style>
 .demo-reset{margin-left:auto;border:1px solid #dce5eb;background:white;border-radius:5px;padding:7px 12px;color:#4278a2;font:inherit;cursor:pointer}#reset-dialog{width:min(420px,92vw);border:1px solid #dce5eb;border-radius:10px;padding:22px;color:#29495f}#reset-dialog::backdrop{background:#203b5066}#reset-dialog h2{font-size:18px;margin-top:0}#reset-dialog p{line-height:1.8}#reset-dialog .actions{display:flex;justify-content:flex-end;gap:12px}#reset-dialog button{font:inherit;border:1px solid #dce5eb;background:white;border-radius:5px;padding:8px 12px;cursor:pointer}#reset-dialog #reset-confirm{background:#d78210;border-color:#d78210;color:white}#reset-error{color:#ad4a3c;min-height:20px}@media(max-width:700px){.demo-header{padding:0 10px}.demo-brand{display:none}.demo-tabs{position:static;transform:none;margin-right:auto;gap:0}.demo-tab{min-width:60px;padding:0 10px;font-size:13px}.demo-reset{font-size:11px;padding:7px}}
+#demo-session:not([hidden]){display:flex;gap:6px;margin-left:auto;margin-right:10px}#demo-session:not([hidden])+.demo-reset{margin-left:0}#demo-session select{border:1px solid #dce5eb;border-radius:5px;padding:7px;background:white;font:13px 'PingFang SC',sans-serif;color:#34566f}
+@media(max-width:1010px){.demo-header:has(#demo-session:not([hidden])) .demo-tabs{position:static;transform:none}.demo-header:has(#demo-session:not([hidden])) .demo-brand{display:none}}
+@media(max-width:610px){.demo-header:has(#demo-session:not([hidden])) .demo-tabs{height:46px}.demo-header:has(#demo-session:not([hidden])){height:94px;flex-wrap:wrap}.demo-header:has(#demo-session:not([hidden]))+.demo-content{height:calc(100dvh - 94px)}#demo-session:not([hidden]){order:4;flex-basis:100%;margin:0 0 5px}#demo-session select{flex:1;min-width:0}}
 </style>
-<link rel="stylesheet" href="./demo-theme.css?v=faf21df0bcd6"><script defer src="./demo-zq-runtime.js?v=faf21df0bcd6"></script><script defer src="./demo-components.js?v=faf21df0bcd6"></script></head>
+<link rel="stylesheet" href="./demo-theme.css?v=4f4435f50bcc"><script defer src="./demo-zq-runtime.js?v=4f4435f50bcc"></script><script defer src="./demo-components.js?v=4f4435f50bcc"></script></head>
 <body class="demo-page preview-page">
 <header class="demo-header">
   <div class="demo-brand">西诺迪斯<span>交互 Demo</span></div>
@@ -18,6 +21,7 @@
     <button class="demo-tab" id="tab-mobile" type="button" role="tab" aria-selected="false" aria-controls="panel-mobile" tabindex="-1" data-tab="mobile">手机端</button>
     <button class="demo-tab" id="tab-admin" type="button" role="tab" aria-selected="true" aria-controls="panel-admin" data-tab="admin">后台</button>
   </nav>
+  <div id="demo-session" hidden><select id="session-customer" aria-label="演示客户" title="切换演示客户"><option value="X">学沫卡罗 · 微信</option><option value="E">周宁 · 企微</option><option value="F">赵欣 · 企微</option><option value="Y">Y 好友 · 微信</option><option value="Z">Z 好友 · 微信</option></select><select id="session-sales" aria-label="演示销售" title="切换演示销售"><option value="wecom-sales-001">销售示例</option><option value="wecom-sales-002">张敏</option></select></div>
   <button class="demo-reset" data-zq-button id="reset-open" type="button" onclick="document.getElementById('reset-dialog').showModal()">重置演示</button>
 </header>
 <main class="demo-content">
@@ -25,7 +29,7 @@
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" data-zq-button onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" data-zq-button="primary" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=faf21df0bcd6"></script><script src="./static-api.js?v=faf21df0bcd6"></script><script>
+<script src="./report-model.js?v=4f4435f50bcc"></script><script src="./static-api.js?v=4f4435f50bcc"></script><script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
   try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
@@ -33,9 +37,19 @@ async function resetAllDemo(){
   finally{button.disabled=false;}
 }
 const tabs=[...document.querySelectorAll('[role=tab]')];
+const customerSelect=document.getElementById('session-customer'),salesSelect=document.getElementById('session-sales');
+const initialQuery=new URLSearchParams(location.search);
+if(['X','Y','Z','E','F'].includes(initialQuery.get('person')))customerSelect.value=initialQuery.get('person');
+if(initialQuery.get('sales')==='wecom-sales-002')salesSelect.value='wecom-sales-002';
+for(const control of [customerSelect,salesSelect])control.onchange=()=>{
+  const frame=document.getElementById('mobile-frame'),url=new URL(frame.src);
+  url.searchParams.set('person',customerSelect.value);url.searchParams.set('sales',salesSelect.value);
+  frame.src=url.href;
+};
 function showTab(name){
   if(name==='flow'){history.replaceState(null,'','#mobile');name='mobile';}
   const active=['mobile','wecom'].includes(name)?'mobile':'admin';
+  document.getElementById('demo-session').hidden=active!=='mobile';
   for(const button of tabs){
     const selected=button.dataset.tab===active;
     button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;
@@ -45,9 +59,9 @@ function showTab(name){
   let frame=panel.querySelector('iframe');
   if(!frame){
     frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台'})[active];
-    const target=new URL('./'+active+'.html?v='+"faf21df0bcd6",location.href),query=new URLSearchParams(location.search);
+    const target=new URL('./'+active+'.html?v='+"4f4435f50bcc",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
-      if(['X','Y','Z'].includes(query.get('person')))target.searchParams.set('person',query.get('person'));
+      target.searchParams.set('person',customerSelect.value);target.searchParams.set('sales',salesSelect.value);
       if(query.get('settings')==='1')target.searchParams.set('settings','1');
     }
     if(['relations','leads','login-history','field-settings','binding-dashboard'].includes(name))target.hash=['login-history','field-settings','binding-dashboard'].includes(name)?name:'tasks';

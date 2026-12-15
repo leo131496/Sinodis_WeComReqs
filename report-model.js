@@ -35,6 +35,27 @@
     const count=rows=>unique(rows.map(c=>String(c.code).trim())).length;
     return {expected:count(companies.filter(c=>c.users.some(u=>u.sent||(u.delivery&&u.delivery!=='not_targeted')))),actual:count(companies.filter(c=>c.sent))};
   }
+  // A category is a complete token inside paired Chinese or English parentheses.
+  function taskCategory(name){
+    const m=String(name||'').match(/（\s*(正式_促销|测试-促销)\s*）|\(\s*(正式_促销|测试-促销)\s*\)/u);
+    return m?(m[1]||m[2]):'-';
+  }
+  function bindingIdentity(item){
+    if(!item)return '';
+    const uid=String(item.unionid||'').trim();
+    if(uid)return 'union:'+uid;
+    const ext=String(item.externalUserId||item.externalId||'').trim(),corp=String(item.corpId||'').trim();
+    return corp&&ext?'wecom:'+JSON.stringify([corp,ext]):'';
+  }
+  function isBound(r){return Boolean(r&&['automatic','manual'].includes(r.bindingStatus)&&bindingIdentity(r));}
+  function sameCustomer(a,b){
+    const ka=bindingIdentity(a),kb=bindingIdentity(b);
+    if(!ka||!kb)return false;
+    if(ka===kb)return true;
+    if(a.unionid&&b.unionid)return false;
+    return Boolean(a.corpId&&a.corpId===b.corpId&&(a.externalUserId||a.externalId)&&(a.externalUserId||a.externalId)===(b.externalUserId||b.externalId));
+  }
+  const duplicateMessage='该用户已被关联，不能再次关联';
   function prepareMeetingReports(directory){
     let changed=false;
     const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
@@ -46,8 +67,20 @@
           (t.isFriend===true||friends.has(friendKey(t)))).map(friendKey));
         changed=true;
       }
+      if(!task.categoryExampleVersion){
+        const sample=/^SAMPLE-(\d+)$/.exec(task.id);
+        if(sample){
+          const i=Number(sample[1])-1,original=['新品资料定向推送','客户关怀与服务回访','节前备货提醒','产品资料补充通知','会员权益更新'][i%5]+'（'+['一','二','三'][Math.floor(i/5)]+'）';
+          if(task.name===original&&i>=0&&i<15){
+            const next=original.slice(0,-3)+['','第二期','第三期'][Math.floor(i/5)]+['（正式_促销）','(测试-促销)','（一）','','（正式_促销）'][i%5];
+            if(task.attachment?.title===original+'资料')task.attachment.title=next+'资料';
+            if(task.ledger?.name===original)task.ledger.name=next;
+            task.name=next;
+          }
+        }
+        task.categoryExampleVersion=1;changed=true;
+      }
       if(task.meetingMetricsVersion===1)continue;
-      task.environment=task.environment||(['WECOM-003','SAMPLE-005','SAMPLE-010'].includes(task.id)?'test':'formal');
       task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
       if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'示例群发链接，用于演示点击统计'};
       task.clickTracking=Boolean(task.attachment?.type==='link');
@@ -97,9 +130,9 @@
     }
     const users=new Map(state.directory.users.map(user=>[user.id,user]));
     for(const record of state.directory.records){
-      const unionid=String(record.unionid??'').trim(),company=companies.get(companyCodes.get(users.get(record.id)?.companyId));
+      const identity=bindingIdentity(record),company=companies.get(companyCodes.get(users.get(record.id)?.companyId));
       // Use the current binding, not the source person's UnionID retained after unbinding.
-      if(company&&unionid&&['automatic','manual'].includes(record.bindingStatus))company[record.bindingStatus].add(unionid);
+      if(company&&isBound(record))company[record.bindingStatus].add(identity);
     }
     const rows=[...companies.values()].map(company=>{
       const automatic=company.automatic.size,manual=company.manual.size;
@@ -233,6 +266,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
+  const model={bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);
