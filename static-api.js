@@ -1395,7 +1395,11 @@ const blocked=(p,a)=>state.blocked.some(x=>x.person===p&&x.account===a);
 const hasLogin=(p,a)=>state.events.some(e=>e.person===p&&e.account===a);
 function latest(a){return state.events.filter(e=>e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)).at(-1)?.person}
 function relations(){const keys=new Set([...state.events,...state.bindings].map(e=>e.person+':'+e.account));return [...keys].map(key=>{const [p,a]=key.split(':'),logs=state.events.filter(e=>e.person===p&&e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)),binding=state.bindings.find(b=>b.person===p&&b.account===a),current=latest(a)===p;return {person:p,account:a,code:account(a).code,company:account(a).company,unionid:person(p).unionid,login:logs.length>0,manual:!!binding,blocked:blocked(p,a),count:logs.length,first:logs[0]?.time||null,last:logs.at(-1)?.time||null,current,binding:binding||null}})}
-function view(){
+function stateForClient(headers){
+  if(headers['x-demo-revision']===String(state.revision))return {revision:state.revision};
+  return view(headers['x-demo-view']==='mobile');
+}
+function view(mobile=false){
   const userIndex=new Map(state.directory.users.map((user,index)=>[user.id,index]));
   // Reuse known contact roles for the same EC account. Older samples only store them in task snapshots.
   const roles=new Map();
@@ -1412,6 +1416,13 @@ function view(){
       customerType:demoCustomerTypes[i%demoCustomerTypes.length],
       customerChannel:demoCustomerChannels[Math.floor(i/3)%demoCustomerChannels.length],...user};
   });
+  // The phone never displays historical task ledgers, sales pickers or the admin relationship list.
+  if(mobile){
+    const {revision,config,events,bindings,blocked,people,accounts,accountDataSync}=state;
+    return {revision,config,events,bindings,blocked,people,accounts,accountDataSync,fieldDefinitions,
+      bindingSalesUsers,currentSales:demoSalesUser,reporting:{companies:state.reporting.companies},
+      directory:{users,records:state.directory.records},accountProfiles:accountLeadProfiles(users)};
+  }
   const records=state.directory.records.map(r=>{
     // Only the predefined automatic login fixtures have a known example time without a write event.
     const sampleTime=automaticLoginExamples[r.id]&&r.bindingStatus==='automatic'?'2026-11-11T10:20:00+08:00':null;
@@ -1576,7 +1587,7 @@ function action(b){const actor=b.actor;
     try{
       await loadState();
       const method=(options.method||'GET').toUpperCase();
-      if(path==='/api/state'&&method==='GET')result=view();
+      if(path==='/api/state'&&method==='GET')result=stateForClient(Object.fromEntries(new Headers(options.headers)));
       else{
       if(method!=='POST'||!['/api/actions','/api/preview'].includes(path))fail('不支持的请求',405);
       if(!new Headers(options.headers).get('content-type')?.startsWith('application/json'))fail('仅支持JSON请求',415);

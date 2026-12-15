@@ -24,8 +24,8 @@ function render(){
 function openDialog(title,content){$('dialog').classList.remove('report-dialog');$('dialog-title').textContent=title;$('dialog-content').innerHTML=content;window.mountDemoButtons?.($('dialog-content'));if(!$('dialog').open)$('dialog').showModal();}
 function closeDialog(){$('dialog').close();}
 async function syncUpdates(){
-  if(!data||document.hidden||$('dialog').open)return;
-  try{const next=await request('/api/state');if(next.revision===data.revision)return;
+  if(!data||document.hidden||window.frameElement?.parentElement?.hidden||$('dialog').open)return;
+  try{const next=await request('/api/state',{headers:{'X-Demo-Revision':String(data.revision)}});if(next.revision===data.revision)return;
     if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){$('sync-status').textContent='数据有更新，点击刷新';return;}
     data=next;render();$('sync-status').textContent='已同步最新变更';
   }catch{$('sync-status').textContent='加载异常，点击重试';}

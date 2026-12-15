@@ -14,14 +14,181 @@
 @media(max-width:760px){.demo-header:has(#demo-session:not([hidden])) .demo-tabs{height:46px}.demo-header:has(#demo-session:not([hidden])){height:94px;flex-wrap:wrap}.demo-header:has(#demo-session:not([hidden]))+.demo-content{height:calc(100dvh - 94px)}#demo-session:not([hidden]){order:4;flex-basis:100%;margin:0 0 5px}#demo-session select{flex:1;min-width:0}}
 .demo-tab{white-space:nowrap}@media(max-width:760px){.demo-brand{display:none}.demo-tabs{position:static;transform:none;gap:0}}@media(max-width:416px){.demo-tab{min-width:0;padding:0 7px}.demo-header{padding:0 6px}.demo-reset{white-space:nowrap}}
 </style>
-<link rel="stylesheet" href="./demo-theme.css?v=4163d07d8cc5"><script defer src="./demo-zq-runtime.js?v=4163d07d8cc5"></script><script defer src="./demo-components.js?v=4163d07d8cc5"></script></head>
+<style>:root {
+  --bg: #eff4f9;
+  --surface: #fff;
+  --soft: #f5f7fa;
+  --ink: #2b3d4f;
+  --text: #405265;
+  --muted: #617485;
+  --line: #dbe3eb;
+  --orange: #bc5600;
+  --orange-deep: #974500;
+  --pale: #fff2e5;
+  --blue: #28739b;
+  --green: #256a55;
+  --red: #a03e36;
+  --radius: 6px;
+  --control-height: 36px;
+  --page-font: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.demo-page {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 var(--page-font);
+}
+
+.demo-page :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.demo-page :is([data-zq-button], .zq-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: var(--control-height);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 13px/1.4 var(--page-font);
+  cursor: pointer;
+}
+
+.demo-page :is([data-zq-button], .zq-button):enabled:hover {
+  background: var(--soft);
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary):enabled:hover {
+  background: var(--orange-deep);
+  border-color: var(--orange-deep);
+}
+
+.demo-page :is([data-zq-button], .zq-button):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text) {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text):enabled:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.demo-page :is(input[type="search"], input[type="date"], select, textarea) {
+  min-height: var(--control-height);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.demo-page :is(#reset-dialog, #dialog, .sheet) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.demo-page :is(.portrait-card, .associated-card, .company-choice, .company-person, .company-search, .detail-group, .panel, .report-metrics) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.demo-page .tag { border-radius: 4px; white-space: nowrap; }
+.demo-page .tag:is(.automatic, .success) { background: #eaf5ef; color: var(--green); }
+.demo-page .tag:is(.manual, .blue) { background: #eaf2fb; color: #315c88; }
+.demo-page .tag:is(.pending, .orange) { background: var(--pale); color: var(--orange-deep); }
+.demo-page .tag.gray { background: #eef2f5; color: var(--muted); }
+.demo-page .tag.red { background: #fbeeea; color: var(--red); }
+
+.preview-page .demo-header,
+.reporting :is(.sidebar, .topbar),
+.mobile-page .nav {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.preview-page .demo-brand { color: var(--ink); }
+.preview-page .demo-brand span,
+.preview-page .demo-tab { color: var(--muted); }
+.preview-page .demo-tab[aria-selected="true"] {
+  border-bottom-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+.preview-page .demo-panel iframe { background: var(--bg); }
+.preview-page #reset-dialog #reset-confirm { background: var(--orange); border-color: var(--orange); }
+.preview-page #reset-dialog #reset-confirm:enabled:hover { background: var(--orange-deep); }
+
+.mobile-page .shell { background: var(--bg); border-color: var(--line); }
+.mobile-page .screen { background: var(--bg); }
+.mobile-page .portrait-card { margin-bottom: 12px; }
+.mobile-page :is(.portrait-identity, .portrait-contact, .associated-heading, .linked-entry + .linked-entry) { border-color: var(--line); }
+.mobile-page :is(.portrait-identity h1, .portrait-facts dt, .portrait-tags-heading h2, .associated-heading h2, .directory-heading strong) { color: var(--ink); }
+.mobile-page :is(.portrait-facts dd, .linked-codes .field strong) { color: var(--text); }
+.mobile-page :is(.field span, .associated-heading h2 span, .company-choice small) { color: var(--muted); }
+.mobile-page :is(.portrait-identity h1, .associated-heading h2) { font-weight: 600; }
+.mobile-page :is(.link, .company-choice > span:last-child) { color: var(--blue); }
+.mobile-page .portrait-tag-list span:not(.no-tags) { background: var(--soft); color: var(--text); }
+.mobile-page .company-search .search-row button { flex-basis: 72px; }
+.mobile-page .sheet-title { background: var(--soft); border-bottom: 1px solid var(--line); }
+
+.reporting .sidebar { color: var(--muted); border-right: 1px solid var(--line); }
+.reporting .brand { color: var(--ink); }
+.reporting .brand span,
+.reporting .sidebar-bottom p { color: var(--muted); }
+.reporting .sidebar-bottom { border-color: var(--line); }
+.reporting .sidebar nav button { color: var(--text); }
+.reporting .sidebar nav button:hover { background: var(--soft); }
+.reporting .sidebar nav button.active {
+  background: var(--pale);
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+
+.reporting .report-filters,
+.reporting .report-data th,
+.reporting #login-history-list th:last-child { background: var(--soft); }
+.reporting .report-filters label,
+.reporting .report-data th { color: var(--text); }
+.reporting .report-data th { font-size: 12px; font-weight: 600; }
+.reporting .report-data td { padding-block: 14px; }
+.reporting .report-pagination button[aria-current="page"] {
+  border-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+@media (max-width: 850px) {
+  .reporting .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style></head>
 <body class="demo-page preview-page">
 <header class="demo-header">
   <div class="demo-brand">西诺迪斯<span>交互 Demo</span></div>
   <nav class="demo-tabs" role="tablist" aria-label="演示端切换">
     <button class="demo-tab" id="tab-mobile" type="button" role="tab" aria-selected="false" aria-controls="panel-mobile" tabindex="-1" data-tab="mobile">手机端</button>
     <button class="demo-tab" id="tab-admin" type="button" role="tab" aria-selected="true" aria-controls="panel-admin" data-tab="admin">后台</button>
-    <button class="demo-tab" id="tab-analysis" type="button" role="tab" aria-selected="false" aria-controls="panel-analysis" tabindex="-1" data-tab="analysis">企微分析看板</button>
   </nav>
   <div id="demo-session" hidden><select id="session-customer" aria-label="演示客户" title="切换演示客户"><option value="X">学沫卡罗 · 微信</option><option value="E">周宁 · 企微</option><option value="F">赵欣 · 企微</option><option value="Y">Y 好友 · 微信</option><option value="Z">Z 好友 · 微信</option></select><select id="session-sales" aria-label="演示销售" title="切换演示销售"><option value="wecom-sales-001">销售示例</option><option value="wecom-sales-002">张敏</option></select></div>
   <button class="demo-reset" data-zq-button id="reset-open" type="button" onclick="document.getElementById('reset-dialog').showModal()">重置演示</button>
@@ -29,13 +196,15 @@
 <main class="demo-content">
   <section class="demo-panel" id="panel-mobile" role="tabpanel" aria-labelledby="tab-mobile" hidden></section>
   <section class="demo-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"></section>
-  <section class="demo-panel" id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" data-zq-button onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" data-zq-button="primary" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=4163d07d8cc5"></script><script src="./static-api.js?v=4163d07d8cc5"></script><script>
+<script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
-  try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
+  try{
+    const frame=document.querySelector('.demo-panel:not([hidden]) iframe');
+    if(!frame?.contentWindow?.ReportModel)throw Error('页面还在加载，请稍后再重置。');
+    const response=await frame.contentWindow.fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
   catch(error){document.getElementById('reset-error').textContent=error.message;}
   finally{button.disabled=false;}
 }
@@ -51,7 +220,10 @@ for(const control of [customerSelect,salesSelect])control.onchange=()=>{
 };
 function showTab(name){
   if(name==='flow'){history.replaceState(null,'','#mobile');name='mobile';}
-  const active=['mobile','wecom'].includes(name)?'mobile':['analysis','binding-dashboard'].includes(name)?'analysis':'admin';
+  if(!name&&matchMedia('(max-width: 760px)').matches)name='mobile';
+  const active=['mobile','wecom'].includes(name)?'mobile':'admin';
+  const route=['login-history','field-settings','analysis','binding-dashboard','binding-dashboard-legacy'].includes(name)?name:
+    ['relations','leads'].includes(name)?'tasks':'';
   document.getElementById('demo-session').hidden=active!=='mobile';
   for(const button of tabs){
     const selected=button.dataset.tab===active;
@@ -61,18 +233,23 @@ function showTab(name){
   const panel=document.getElementById('panel-'+active);
   let frame=panel.querySelector('iframe');
   if(!frame){
-    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台',analysis:'企微分析看板'})[active];
-    const target=new URL('./'+active+'.html?v='+"4163d07d8cc5",location.href),query=new URLSearchParams(location.search);
+    frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台'})[active];
+    const target=new URL('./'+active+'.html?v='+"62a1f9bf5cc8",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       target.searchParams.set('person',customerSelect.value);target.searchParams.set('sales',salesSelect.value);
       if(query.get('settings')==='1')target.searchParams.set('settings','1');
     }
-    if(['relations','leads','login-history','field-settings'].includes(name))target.hash=['login-history','field-settings'].includes(name)?name:'tasks';
-    frame.src=target.pathname+target.search+target.hash;panel.append(frame);
-  }else{if(['relations','leads','login-history','field-settings'].includes(name))frame.contentWindow.location.hash=['login-history','field-settings'].includes(name)?name:'tasks';frame.contentWindow.dispatchEvent(new Event('focus'));}
-  document.title='西诺 Demo · '+({mobile:'手机端',admin:'后台',analysis:'企微分析看板'})[active];
+    if(route)target.hash=route;
+    frame.src=target.pathname+target.search+target.hash;
+    frame.fetchPriority='high';
+    panel.append(frame);
+  }else{
+    if(route&&frame.contentWindow.location.hash!=='#'+route)frame.contentWindow.location.hash=route;
+    frame.contentWindow.dispatchEvent(new Event('focus'));
+  }
+  document.title='西诺 Demo · '+({mobile:'手机端',admin:'后台'})[active];
 }
-function selectTab(name){if(location.hash!=='#'+name)location.hash=name;showTab(name);}
+function selectTab(name){if(location.hash!=='#'+name)location.hash=name;else showTab(name);}
 tabs.forEach((button,index)=>{
   button.addEventListener('click',()=>selectTab(button.dataset.tab));
   button.addEventListener('keydown',event=>{

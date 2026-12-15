@@ -4,7 +4,261 @@
 .profile-tabs button{background:none;border:0;font-size:13px;padding:13px 0 10px;color:#7f909d;min-height:44px}.profile-tabs button.active{color:var(--orange-deep);border-bottom:3px solid var(--orange);font-weight:600}
 .card-title{padding:0 14px;min-height:50px}.card-title .card-toggle{display:flex;align-items:center;gap:8px;flex:1;min-height:50px;margin:0;padding:0;text-align:left;color:#344553;font-size:14px;font-weight:600}.card-toggle .chevron{margin-left:auto;color:#98a6af;font-size:17px;transition:transform .15s}.card-toggle[aria-expanded=true] .chevron{transform:rotate(90deg)}.card-title>button:not(.card-toggle){margin-left:8px;min-height:44px}.card-body[hidden]{display:none}.card-body .card-sub{margin:0 14px 12px}.account-open{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;min-height:44px;text-align:left;background:none;border:0}.account-open:after{content:'›';color:#9caab3;font-size:20px}.account-open:active,.card-toggle:active{opacity:.65}
 .settings-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.sheet .settings-check{display:flex;align-items:flex-start;gap:7px;line-height:1.6;margin:0;padding:7px 0}.settings-check input{flex-shrink:0;margin-top:4px;accent-color:#b86600}@media(max-width:360px){.settings-fields{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="./mobile-directory.css?v=4163d07d8cc5"><link rel="stylesheet" href="./demo-theme.css?v=4163d07d8cc5"><script defer src="./demo-zq-runtime.js?v=4163d07d8cc5"></script><script defer src="./demo-components.js?v=4163d07d8cc5"></script></head><body class="demo-page mobile-page">
+</style><style>.profile-tabs{gap:24px}.profile-tabs button{white-space:nowrap}.directory-record{padding:14px;border-top:1px solid var(--line)}.directory-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.directory-heading strong{font-size:13px;color:#344553;overflow-wrap:anywhere}.directory-record .field,.company-person .field{padding:9px 0;font-size:11px}.directory-actions{display:flex;justify-content:flex-end;gap:24px;border-top:1px solid var(--line);margin-top:4px}.directory-actions .link{min-height:40px}.directory-details{background:white;border-radius:6px}.directory-details .field strong{overflow-wrap:anywhere}.company-search{background:white;padding:0 18px 20px}.company-search label{display:block;font-size:12px;margin-bottom:8px;color:#647987}.company-search input{width:100%;min-width:0;border:1px solid #dce3e7;border-radius:5px;padding:9px 10px}.company-count{font-size:12px;color:#728491;padding:0 16px}.company-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 24px);margin:10px 12px;padding:16px 14px;text-align:left;background:white;border:1px solid #e4e9ed;border-radius:6px;color:#4278a2;font-size:11px}.company-choice strong{font-size:13px;color:#344553;display:block}.company-choice small{display:block;color:#8b99a3;margin-top:5px}.company-choice>span:last-child{flex-shrink:0}.company-result-title{padding:12px 16px 4px}.company-result-title h2{font-size:14px;color:#344553;margin:0}.company-toolbar{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 12px;font-size:11px;color:#6a7d8b}.company-toolbar select{background:white;border:1px solid #dce3e7;border-radius:4px;min-height:36px;color:#526b7b}.company-person{background:white;border-radius:6px;margin:0 12px 12px;padding:14px}.company-pagination{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 12px;font-size:12px;color:#728491}.company-pagination .secondary{min-height:36px;font-size:12px;padding:5px 12px}.empty strong{display:block;color:#647987}.empty p{line-height:1.8}.directory-record .tag,.company-person .tag{flex-shrink:0}.directory-record .field span,.company-person .field span{flex-shrink:0}.directory-record .field strong,.company-person .field strong{max-width:65%}@media(max-width:360px){.profile-tabs{gap:18px}.directory-heading{gap:8px}}
+.market-heading{display:flex;align-items:center;padding-right:14px;gap:8px}.market-heading .card-title{flex:1;min-width:0;padding-right:0}.market-heading>.link{min-height:44px;white-space:nowrap}.account-summary .account-open{padding:2px 0;min-width:0}.account-summary .account-open>span{min-width:0;flex:1}.account-summary .account-code,.account-login-summary{display:block;overflow-wrap:anywhere}.account-login-summary{font-size:11px;color:#7f909d;margin-top:7px;line-height:1.7}.account-summary .account-code{font-size:11px;margin-top:4px}.account-summary .account-name{overflow-wrap:anywhere}.preview-note{font-size:11px;color:#7f909d;margin:0;padding:0 14px 14px}.market-account-list{background:white;border-radius:7px;margin:0 12px 14px}.market-account-list .account:first-child{border-top:0}.account-log{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:12px;color:#526b7b}.account-log small{color:#8b99a3;font-size:10px}.account-samples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.account-samples>span{font-size:11px;color:#8b99a3;margin-right:3px}.account-samples button{background:#f6f8fa;border:1px solid #e3e9ed;border-radius:5px;color:#4278a2;font-size:11px;min-height:36px;padding:5px 9px}.linked-list-heading{padding:8px 16px 10px}.linked-list-heading h2{font-size:14px;color:#344553;margin:0}.linked-list-heading h2 span{font-size:12px;font-weight:400;color:#8b99a3;margin-left:5px}.linked-entry,.account-search-result{margin:0 12px 12px;padding:14px;background:white;border:1px solid #e4e9ed;border-radius:7px}.linked-entry .field,.account-search-result .field{font-size:11px;padding:10px 0}.linked-entry .field strong,.account-search-result .field strong{overflow-wrap:anywhere}.linked-entry .directory-actions{flex-wrap:wrap;gap:8px 18px}.linked-entry .tags{margin-bottom:5px}.account-search-result>strong{font-size:13px;color:#344553}.account-search-result .wide{width:100%;margin-top:10px}.bottom-bar>.wide{flex:1}.linked-entry .field span{flex-shrink:0}
+
+.linked-list-heading p{font-size:11px;line-height:1.7;color:#7f909d;margin:6px 0 12px}.linked-list-heading label{display:block;font-size:11px;color:#647987;margin-bottom:7px}.linked-list-heading input{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #dce3e7;border-radius:5px;background:white;font-size:12px}.linked-count{margin:0;padding:0 16px 10px;font-size:11px;color:#728491}.linked-entries{background:white;border:1px solid #e4e9ed;border-radius:7px;margin:0 12px 12px;overflow:hidden}.linked-entry{margin:0;border:0;border-radius:0;padding:12px 14px 2px}.linked-entry+.linked-entry{border-top:1px solid #e4e9ed}.linked-entry .tag{flex-shrink:0}.linked-codes{padding-top:7px}.linked-codes .field{border:0;padding:3px 0;font-size:11px;gap:12px}.linked-codes .field strong{max-width:64%;font-weight:400}.linked-entry .directory-actions{border:0;margin:0}.linked-entry .directory-actions .link{min-height:36px}.linked-entry .directory-heading strong{font-size:13px}#linked-section{scroll-margin-top:12px}
+
+.account-profile-note{font-size:11px;line-height:1.7;color:#728491;margin-bottom:0}
+
+.binding-search{padding-top:14px}.company-result-title p{font-size:13px;margin:8px 0 0;overflow-wrap:anywhere}.company-result-title>.link{min-height:40px}#relations-card #company-results{padding-bottom:8px}#company-results{scroll-margin-top:12px}
+
+.profile-section-label{padding:12px 16px 9px;background:white;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:#965000}.company-person .pending{border:1px solid #e7c993;background:#fff7e8;color:#a36712;font-size:11px;padding:7px 10px;min-height:36px;cursor:pointer}.company-person{margin-top:12px}#company-results>.company-person:first-child{margin-top:0}.screen{padding-bottom:92px}.detail-group:first-child{margin-top:12px}
+
+/* Compact WeCom sidebar with a profile card and logged EC accounts. */
+
+body{background:#edf3f8}.shell{max-width:360px;margin:20px auto;border:1px solid #dce6ef;border-radius:22px;background:var(--bg);box-shadow:0 4px 20px #334b6010;min-height:820px}.nav{height:48px}.nav strong{font-size:15px;font-weight:500}.nav[hidden],.bottom-bar[hidden]{display:none}.screen{padding:8px;min-height:800px}.primary,.sheet .primary{background:#4c9cbd;border-color:#4c9cbd}.secondary{color:#4b96b6}.portrait-card{background:#fff;border-radius:4px;padding:0 10px;margin-bottom:20px}.portrait-identity{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e3ebf3}.portrait-avatar{width:48px;height:48px;flex:none;border-radius:50%;background:#cbd5df;overflow:hidden}.portrait-avatar svg{width:100%;height:100%}.portrait-avatar svg circle,.portrait-avatar svg path{fill:#fff}.portrait-identity h1{font-size:14px;font-weight:500;line-height:1.5;margin:0;color:#3f536d}.portrait-facts{margin:0;padding:6px 0 12px}.portrait-facts>div{padding:5px 0}.portrait-facts dt{font-size:12px;color:#3f536d;margin-bottom:2px}.portrait-facts dd{font-size:13px;color:#536782;margin:0;overflow-wrap:anywhere}.associated-card{background:#fff;border-radius:4px;overflow:hidden}.associated-heading{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #edf2f7}.associated-heading h2{font-size:14px;font-weight:500;margin:0;color:#3f536d}.associated-heading h2 span{font-size:11px;color:#8191a2;margin-left:4px}.associated-heading .link{min-height:32px;color:#4b96b6;font-size:11px}.associated-card .linked-entries{margin:0;border:0;border-radius:0}.associated-card .linked-entry{padding:12px 10px 3px}.associated-card .directory-heading strong{font-size:13px;font-weight:500;color:#405570}.associated-card .linked-codes .field{font-size:12px;padding:5px 0;gap:14px}.associated-card .directory-actions .link{font-size:11px;min-height:34px}.company-search{border-radius:4px;padding:12px 10px}.company-choice{width:100%;margin:10px 0}.company-person{margin:12px 0;padding:12px}.company-person .field{font-size:12px}.company-person .field span{color:#728397}.company-person .tag{font-size:10px}.detail-group{margin:0 0 12px;border-radius:4px}.detail-group h2{padding:12px 10px}.detail-group .field{padding:10px}.company-person .pending{border-color:#c6dfea;background:#f1f8fb;color:#4085a3}.directory-heading strong{color:#405570}
+@media(max-width:480px){.shell{max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;min-height:100dvh}.screen{min-height:100dvh;padding:8px}}@media(max-width:350px){.company-person .field{gap:12px}.linked-codes .field strong{max-width:65%}}
+
+/* Reference sidebar: contact details and tags above the associated account section. */
+.portrait-card{padding:0 10px;margin-bottom:20px}.portrait-identity{padding:12px 0;gap:10px}.portrait-identity h1{font-weight:400}.portrait-avatar{width:50px;height:50px;background:#cbd5df}.portrait-contact{position:relative;border-bottom:1px solid #e3ebf3}.portrait-facts{padding:7px 72px 10px 0}.portrait-facts dt{font-weight:500}.portrait-facts dd{font-size:12px}.portrait-more{position:absolute;right:0;top:54px;font-size:12px;min-height:36px}.portrait-tags{padding:10px 0}.portrait-tags-heading{display:flex;align-items:center;gap:8px}.portrait-tags-heading h2{font-size:12px;font-weight:500;margin:0 auto 0 0}.portrait-tags-heading .link{font-size:12px;min-height:32px}.portrait-tag-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}.portrait-tag-list span{background:#eef3f9;padding:4px 10px;font-size:12px;border-radius:2px;color:#536782}.portrait-tag-list .no-tags{background:none;padding:4px 0;color:#8191a2}.associated-heading{padding:10px}.associated-heading h2{font-weight:400}.linked-entry .tag{font-size:10px;padding:3px 6px;flex-shrink:0}.linked-entry .tag.automatic{color:#387d68;background:#edf6f1}.linked-entry .tag.manual{color:#497ba8;background:#edf3fa}.associated-card .directory-heading{gap:8px}.associated-card .directory-heading strong{font-size:12px;min-width:0}.shell{border-radius:28px}.screen{background:#f4f8fc}@media(max-width:480px){.shell{border-radius:0}}@media(max-width:350px){.linked-entry .tag{font-size:9px;padding:3px 5px}.portrait-facts{padding-right:68px}}
+
+/* One phone viewport and one content scroller across all mobile pages. */
+html,body{height:100%;overflow:hidden}
+body{min-height:0}
+.shell{position:relative;display:flex;flex-direction:column;width:390px;max-width:calc(100% - 32px);height:min(800px,calc(100dvh - 32px));min-height:0;margin:16px auto;overflow:hidden;border-radius:28px;isolation:isolate}
+.nav{position:relative;top:auto;flex:0 0 48px}
+.screen{flex:1;min-height:0;min-width:0;overflow-y:scroll;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8ea7b9 #e5edf3;padding:8px 8px max(12px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.screen:focus-visible{outline:2px solid #5a99c2;outline-offset:-2px}
+.screen::-webkit-scrollbar,.sheet::-webkit-scrollbar{width:8px;height:8px}
+.screen::-webkit-scrollbar-track,.sheet::-webkit-scrollbar-track{background:#e5edf3}
+.screen::-webkit-scrollbar-thumb,.sheet::-webkit-scrollbar-thumb{background:#8ea7b9;border:2px solid #e5edf3;border-radius:8px}
+.screen::-webkit-scrollbar-thumb:hover,.sheet::-webkit-scrollbar-thumb:hover{background:#63869f}
+@supports selector(::-webkit-scrollbar){.screen,.sheet{scrollbar-width:auto;scrollbar-color:auto}}
+.sheet-overlay{position:absolute;inset:0;align-items:flex-end}
+.sheet{width:100%;max-width:100%;max-height:90%;border-radius:16px 16px 0 0;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+.sheet-open .screen{overflow-y:hidden}
+.toast{position:absolute;bottom:24px;max-width:calc(100% - 32px)}
+.company-search input,.sheet textarea,.sheet input[type=text]{font-size:16px}
+@media(max-width:480px),(hover:none) and (pointer:coarse){.shell{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top)}.screen{min-height:0}.sheet{max-height:90%}}
+
+.detail-group .field{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(72px,1fr);gap:12px}.detail-group .field span,.detail-group .field strong{max-width:none;min-width:0;overflow-wrap:anywhere}
+
+.sheet-overlay:has(.directory-confirm,.duplicate-info){align-items:center;padding:16px}
+.sheet:has(.directory-confirm,.duplicate-info){width:min(100%,340px);border-radius:12px}
+.sheet:has(.directory-confirm,.duplicate-info) .sheet-handle{display:none}
+.directory-confirm{padding-top:16px}
+.directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere;margin-bottom:10px}
+.binding-summary{margin:12px 0 0;text-align:left;color:#243b51;font-size:13px;line-height:1.55}
+.binding-summary>div{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;column-gap:12px;padding:7px 0;border-bottom:1px solid #edf1f5}
+.binding-summary dt{color:#586f83}
+.binding-summary dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.binding-summary>div:is(:first-child,:nth-child(2),:nth-child(4)) dd{font-size:14px;font-weight:600}
+.binding-summary>div:nth-child(4){padding-top:11px;border-bottom:0}
+.binding-summary>div:last-child{border-bottom:0;padding-bottom:1px}
+.sheet .duplicate-info .binding-summary+p{margin:12px 0 2px;font-size:12px}
+.directory-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+
+/* Keep the existing customer summary above the account module. */
+.current-portrait .portrait-identity{padding:16px 4px;gap:14px}.current-portrait .portrait-identity h1{font-size:17px;font-weight:500}.current-portrait .portrait-avatar{width:52px;height:52px}.wechat-label{font-size:12px;font-weight:400;color:#4e9972;margin-left:5px}.portrait-remark{color:#9a9a9a;font-size:12px;margin:5px 0 0}
+.portrait-summary-heading{display:flex;align-items:center;justify-content:space-between;padding:12px 0 2px;gap:12px}.portrait-summary-heading h2{font-size:14px;font-weight:600;margin:0;color:#30383d;border-left:3px solid #e18b68;padding-left:8px}.current-portrait .portrait-more{position:static;min-height:28px;color:#c47754;font-size:12px}
+.current-portrait .portrait-facts{padding:4px 0 10px}.current-portrait .portrait-facts>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:12px;padding:7px 0}.current-portrait .portrait-facts dt{margin:0;font-size:12px;color:#8a8d91;font-weight:400;overflow-wrap:anywhere}.current-portrait .portrait-facts dd{font-size:12px;color:#343c44}.lead-source-label{font-size:10px;display:inline-block;white-space:nowrap;background:#edf4fb;color:#5c8cb5;padding:1px 5px;border-radius:2px;margin-left:3px}
+.current-portrait .portrait-tags{padding:10px 0;border-bottom:1px solid #edf0f3}.current-portrait .portrait-tags-heading h2{color:#8a8d91;font-weight:400}.portrait-members{display:flex;align-items:center;gap:12px;padding:13px 0;font-size:12px;color:#343c44}.portrait-member{color:#687d8b;font-size:11px;background:#f1f5f8;padding:3px 8px;border-radius:3px}
+
+.current-portrait .portrait-avatar{background:transparent;border-radius:0}.portrait-avatar img{display:block;width:100%;height:100%;object-fit:contain}.portrait-member-avatars{width:60px;height:41px;object-fit:contain}.current-portrait .portrait-tag-list:not(.expanded){flex-wrap:nowrap}.current-portrait .portrait-tag-list:not(.expanded) span{max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.current-portrait .portrait-tag-list.expanded{flex-direction:column;align-items:flex-start}.current-portrait .portrait-tag-list.expanded span{max-width:100%;overflow-wrap:anywhere}
+
+.profile-freshness{font-size:11px;line-height:1.6;color:#6e8291;margin:0;padding:8px 14px 9px}.no-ec-account p{text-align:left;line-height:1.8}.company-person .directory-heading strong{font-size:14px}.company-person .directory-heading .tag{white-space:nowrap}
+
+.directory-confirm label{font-weight:500;color:#344553}
+.directory-confirm label span{font-weight:400;color:#718495}
+.directory-confirm textarea{display:block;resize:vertical;margin:0 0 14px;line-height:1.5;font:inherit;color:#344553}
+.company-person .field strong{overflow-wrap:anywhere;white-space:normal}
+
+.directory-help{background:#f1f6fb;padding:12px 14px;margin:0 0 10px;border:1px solid #dce6f1;border-radius:7px;font-size:13px;color:#32546e}
+.directory-help p{margin:4px 0 0;font-size:12px;line-height:1.65}
+.company-person .customer-link-action,.company-person .customer-link-state{font:500 13px/1.4 "PingFang SC",sans-serif;min-height:36px;padding:7px 12px;white-space:nowrap;border-radius:5px}
+.company-person .customer-link-action{background:#b95000;color:white;border:1px solid #b95000}
+.company-person .customer-link-state{background:#e9f5f0;color:#19624f;border:1px solid transparent}
+.company-person .customer-link-state.manual{color:#245b91;background:#eaf2fc}.duplicate-info{text-align:center;padding:14px 0 6px}.duplicate-info strong{font-size:15px;color:#233d53}.duplicate-info p{color:#5b7286;line-height:1.7;margin:12px 0 22px}
+
+.profile-freshness .freshness-line{display:flex;align-items:flex-start;gap:6px;line-height:1.65;color:#526d84}
+.profile-freshness .freshness-line+.freshness-line{margin-top:5px}
+.profile-freshness .freshness-mark{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 13px;margin-top:2px;border:1px solid #768fa5;border-radius:50%;color:#486980;font:600 10px/1 Arial,sans-serif}
+.sheet-overlay:has(.duplicate-info){justify-content:center}
+.sheet:has(.duplicate-info,.directory-confirm){scrollbar-gutter:auto}
+.mobile-page .sheet:has(.duplicate-info) .sheet-title{background:#fff;border:0;justify-content:center;position:relative;padding:18px 40px 0}
+.sheet:has(.duplicate-info) .sheet-title .close{position:absolute;right:8px;top:8px}
+.company-person .directory-heading{flex-wrap:wrap;row-gap:6px}
+@media(max-width:360px){.company-person .customer-link-state{font-size:12px;padding:7px 6px}}
+</style><style>:root {
+  --bg: #eff4f9;
+  --surface: #fff;
+  --soft: #f5f7fa;
+  --ink: #2b3d4f;
+  --text: #405265;
+  --muted: #617485;
+  --line: #dbe3eb;
+  --orange: #bc5600;
+  --orange-deep: #974500;
+  --pale: #fff2e5;
+  --blue: #28739b;
+  --green: #256a55;
+  --red: #a03e36;
+  --radius: 6px;
+  --control-height: 36px;
+  --page-font: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.demo-page {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 var(--page-font);
+}
+
+.demo-page :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.demo-page :is([data-zq-button], .zq-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: var(--control-height);
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 13px/1.4 var(--page-font);
+  cursor: pointer;
+}
+
+.demo-page :is([data-zq-button], .zq-button):enabled:hover {
+  background: var(--soft);
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary) {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+}
+
+.demo-page :is([data-zq-button="primary"], .zq-button.el-button--primary):enabled:hover {
+  background: var(--orange-deep);
+  border-color: var(--orange-deep);
+}
+
+.demo-page :is([data-zq-button], .zq-button):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text) {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.demo-page :is([data-zq-button="text"], .zq-button.el-button--text):enabled:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.demo-page :is(input[type="search"], input[type="date"], select, textarea) {
+  min-height: var(--control-height);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.demo-page :is(#reset-dialog, #dialog, .sheet) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.demo-page :is(.portrait-card, .associated-card, .company-choice, .company-person, .company-search, .detail-group, .panel, .report-metrics) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.demo-page .tag { border-radius: 4px; white-space: nowrap; }
+.demo-page .tag:is(.automatic, .success) { background: #eaf5ef; color: var(--green); }
+.demo-page .tag:is(.manual, .blue) { background: #eaf2fb; color: #315c88; }
+.demo-page .tag:is(.pending, .orange) { background: var(--pale); color: var(--orange-deep); }
+.demo-page .tag.gray { background: #eef2f5; color: var(--muted); }
+.demo-page .tag.red { background: #fbeeea; color: var(--red); }
+
+.preview-page .demo-header,
+.reporting :is(.sidebar, .topbar),
+.mobile-page .nav {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.preview-page .demo-brand { color: var(--ink); }
+.preview-page .demo-brand span,
+.preview-page .demo-tab { color: var(--muted); }
+.preview-page .demo-tab[aria-selected="true"] {
+  border-bottom-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+.preview-page .demo-panel iframe { background: var(--bg); }
+.preview-page #reset-dialog #reset-confirm { background: var(--orange); border-color: var(--orange); }
+.preview-page #reset-dialog #reset-confirm:enabled:hover { background: var(--orange-deep); }
+
+.mobile-page .shell { background: var(--bg); border-color: var(--line); }
+.mobile-page .screen { background: var(--bg); }
+.mobile-page .portrait-card { margin-bottom: 12px; }
+.mobile-page :is(.portrait-identity, .portrait-contact, .associated-heading, .linked-entry + .linked-entry) { border-color: var(--line); }
+.mobile-page :is(.portrait-identity h1, .portrait-facts dt, .portrait-tags-heading h2, .associated-heading h2, .directory-heading strong) { color: var(--ink); }
+.mobile-page :is(.portrait-facts dd, .linked-codes .field strong) { color: var(--text); }
+.mobile-page :is(.field span, .associated-heading h2 span, .company-choice small) { color: var(--muted); }
+.mobile-page :is(.portrait-identity h1, .associated-heading h2) { font-weight: 600; }
+.mobile-page :is(.link, .company-choice > span:last-child) { color: var(--blue); }
+.mobile-page .portrait-tag-list span:not(.no-tags) { background: var(--soft); color: var(--text); }
+.mobile-page .company-search .search-row button { flex-basis: 72px; }
+.mobile-page .sheet-title { background: var(--soft); border-bottom: 1px solid var(--line); }
+
+.reporting .sidebar { color: var(--muted); border-right: 1px solid var(--line); }
+.reporting .brand { color: var(--ink); }
+.reporting .brand span,
+.reporting .sidebar-bottom p { color: var(--muted); }
+.reporting .sidebar-bottom { border-color: var(--line); }
+.reporting .sidebar nav button { color: var(--text); }
+.reporting .sidebar nav button:hover { background: var(--soft); }
+.reporting .sidebar nav button.active {
+  background: var(--pale);
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+
+.reporting .report-filters,
+.reporting .report-data th,
+.reporting #login-history-list th:last-child { background: var(--soft); }
+.reporting .report-filters label,
+.reporting .report-data th { color: var(--text); }
+.reporting .report-data th { font-size: 12px; font-weight: 600; }
+.reporting .report-data td { padding-block: 14px; }
+.reporting .report-pagination button[aria-current="page"] {
+  border-color: var(--orange);
+  background: var(--pale);
+  color: var(--orange-deep);
+}
+
+@media (max-width: 850px) {
+  .reporting .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style></head><body class="demo-page mobile-page">
 <div class="shell"><nav class="nav" aria-label="页面导航"><span id="nav-left"></span><strong id="nav-title">客户画像</strong><span aria-hidden="true"></span></nav><main class="screen" id="screen" tabindex="0" aria-label="手机端内容"></main><footer class="bottom-bar" id="bottom"></footer>
 <div id="overlay" class="sheet-overlay" hidden onclick="if(event.target===this)closeSheet()"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-heading" id="sheet"><div class="sheet-handle"></div><div class="sheet-title"><h2 id="sheet-heading"></h2><button class="close" aria-label="关闭弹层" onclick="closeSheet()">×</button></div><div class="sheet-body" id="sheet-body"></div></section></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
 <script>
@@ -52,5 +306,2152 @@ function simulateLogin(){const person=document.getElementById('login-person').va
 function updateAudience(){chosenAccounts=accounts.filter(a=>document.getElementById('crowd-'+a).checked);renderAudience()}
 function renderAudience(){const el=document.getElementById('audience');if(!el)return;const result=audienceFor(chosenAccounts);el.innerHTML=`<div class="audience-total">${result.length} 位候选好友</div>`+(result.length?result.map(r=>`<div class="audience-row"><strong>${r.person} 好友</strong><small>命中账号 ${r.hits.join('、')}</small></div>`).join(''):'<p class="demo-hint">请至少选择一个账号。</p>')}
 function resetDemo(){init();collapsedCards.clear();selected='X';phase='long';route='home';chosenAccounts=['A'];render();openDemo();toast('已恢复初始示例。')}
-init();render();window.NicoDemo={snapshot:()=>({phase,selected,route,events:[...events],bindings:[...bindings],market:marketFor(selected),manualOnly:manualFor(selected),audience:audienceFor(chosenAccounts)})};
-</script><script src="./report-model.js?v=4163d07d8cc5"></script><script src="./static-api.js?v=4163d07d8cc5"></script><script src="./mobile-sync.js?v=4163d07d8cc5"></script><script src="./mobile-directory.js?v=4163d07d8cc5"></script></body></html>
+init();document.getElementById('screen').innerHTML='<p class="empty" role="status">正在加载客户资料…</p>';window.NicoDemo={snapshot:()=>({phase,selected,route,events:[...events],bindings:[...bindings],market:marketFor(selected),manualOnly:manualFor(selected),audience:audienceFor(chosenAccounts)})};
+</script><script>(function(root){
+  'use strict';
+  const unique=values=>[...new Set(values.filter(v=>v!==null&&v!==undefined&&v!==''))];
+  const deliveryLabels={sent:'已发送',pending:'待执行',failed:'发送失败',unknown:'回执待同步'};
+  const personKey=t=>(t.corpId||'demo-corp')+':'+(t.unionid||t.externalId||t.id||'');
+  const leadPeople=lead=>lead.unlinked?[]:Array.isArray(lead.unionids)?unique(lead.unionids):lead.unionid?[lead.unionid]:[];
+  const hasCompanyCode=company=>String(company.code??'').trim()!=='';
+  const companyFields=['customerStatus','companyStatus','owner','channel'];
+  const customerStatusValues=['Active','Sleep','Dead'];
+  function prepareCompanyDetails(directory){
+    let changed=false;
+    for(const company of directory.companies){
+      const match=/^COMPANY_([A-L])$/.exec(company.id||'');
+      if(!match||company.code!=='CODE_'+match[1])continue;
+      const i=match[1].charCodeAt(0)-65;
+      const example={customerStatus:customerStatusValues[Math.floor(i/3)%3],companyStatus:i===11?'停用':'正常',owner:['销售示例','张敏','李晨'][i%3],channel:['烘焙','餐饮','经销商','酒店','零售','经销商','餐饮','经销商','餐饮','零售','餐饮','烘焙'][i]};
+      for(const field of companyFields)if(company[field]===undefined){company[field]=example[field];changed=true;}
+    }
+    // Add missing display fields without rebuilding saved recipients or delivery results.
+    for(const task of directory.tasks)for(const company of task.ledger?.companies||[]){
+      const source=directory.companies.find(c=>c.id===company.id&&c.code===company.code);
+      for(const field of companyFields)if(company[field]===undefined&&source?.[field]!==undefined){company[field]=source[field];changed=true;}
+    }
+    // Replace only the obsolete seed labels; keep edited attributes and historical delivery facts.
+    for(const company of [...directory.companies,...directory.tasks.flatMap(task=>task.ledger?.companies||[])]){
+      const match=/^COMPANY_([A-L])$/.exec(company.id||'');
+      if(!match||company.code!=='CODE_'+match[1])continue;
+      const i=match[1].charCodeAt(0)-65;
+      if(company.customerStatus===(i%3===2?'潜在客户':'正式客户')){company.customerStatus=customerStatusValues[Math.floor(i/3)%3];changed=true;}
+    }
+    return changed;
+  }
+  function coverage(ledger){
+    const companies=ledger.companies.filter(hasCompanyCode);
+    const count=rows=>unique(rows.map(c=>String(c.code).trim())).length;
+    return {expected:count(companies.filter(c=>c.users.some(u=>u.sent||(u.delivery&&u.delivery!=='not_targeted')))),actual:count(companies.filter(c=>c.sent))};
+  }
+  // A category is a complete token inside paired Chinese or English parentheses.
+  function taskCategory(name){
+    const m=String(name||'').match(/（\s*(正式_促销|测试-促销)\s*）|\(\s*(正式_促销|测试-促销)\s*\)/u);
+    return m?(m[1]||m[2]):'-';
+  }
+  function bindingIdentity(item){
+    if(!item)return '';
+    const uid=String(item.unionid||'').trim();
+    if(uid)return 'union:'+uid;
+    const ext=String(item.externalUserId||item.externalId||'').trim(),corp=String(item.corpId||'').trim();
+    return corp&&ext?'wecom:'+JSON.stringify([corp,ext]):'';
+  }
+  function isBound(r){return Boolean(r&&['automatic','manual'].includes(r.bindingStatus)&&bindingIdentity(r));}
+  function sameCustomer(a,b){
+    const ka=bindingIdentity(a),kb=bindingIdentity(b);
+    if(!ka||!kb)return false;
+    if(ka===kb)return true;
+    if(a.unionid&&b.unionid)return false;
+    return Boolean(a.corpId&&a.corpId===b.corpId&&(a.externalUserId||a.externalId)&&(a.externalUserId||a.externalId)===(b.externalUserId||b.externalId));
+  }
+  const duplicateMessage='该用户已被关联，不能再次关联';
+  function prepareMeetingReports(directory){
+    let changed=false;
+    const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
+    const friends=new Set(directory.contacts.filter(c=>c.externalId&&c.isFriend!==false).map(friendKey));
+    for(const task of directory.tasks){
+      // Save the friend roster at selection so later contact changes cannot rewrite this task.
+      if(!Array.isArray(task.friendKeys)){
+        task.friendKeys=unique(task.targets.filter(t=>t.externalId&&t.isFriend!==false&&
+          (t.isFriend===true||friends.has(friendKey(t)))).map(friendKey));
+        changed=true;
+      }
+      if(!task.categoryExampleVersion){
+        const sample=/^SAMPLE-(\d+)$/.exec(task.id);
+        if(sample){
+          const i=Number(sample[1])-1,original=['新品资料定向推送','客户关怀与服务回访','节前备货提醒','产品资料补充通知','会员权益更新'][i%5]+'（'+['一','二','三'][Math.floor(i/5)]+'）';
+          if(task.name===original&&i>=0&&i<15){
+            const next=original.slice(0,-3)+['','第二期','第三期'][Math.floor(i/5)]+['（正式_促销）','(测试-促销)','（一）','','（正式_促销）'][i%5];
+            if(task.attachment?.title===original+'资料')task.attachment.title=next+'资料';
+            if(task.ledger?.name===original)task.ledger.name=next;
+            task.name=next;
+          }
+        }
+        task.categoryExampleVersion=1;changed=true;
+      }
+      if(task.meetingMetricsVersion===1)continue;
+      task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
+      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'示例群发链接，用于演示点击统计'};
+      task.clickTracking=Boolean(task.attachment?.type==='link');
+      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'示例点击数据'})):[];
+      for(const company of task.ledger?.companies||[])for(const [i,user] of company.users.entries()){
+        if(!user.role)user.role=['Admin','采购','Chef'][i%3];
+      }
+      task.conversionStatus='pending-source';task.meetingMetricsVersion=1;changed=true;
+    }
+    return changed;
+  }
+  function taskCompanies(task,owner=''){
+    const clicked=new Set((task.clicks||[]).map(c=>c.personKey));
+    return task.ledger.companies.filter(hasCompanyCode).map(company=>{
+      const users=company.users.filter(u=>u.delivery!=='not_targeted').flatMap(user=>{
+        const receipts=task.targets.filter(t=>personKey(t)===user.key&&(!owner||t.sender===owner));
+        if(!receipts.length)return [];
+        const receipt=receipts.find(t=>t.delivery==='sent')||receipts.find(t=>t.delivery==='failed')||receipts[0];
+        const sent=receipts.some(t=>t.delivery==='sent');
+        return [{...user,sent,delivery:receipt.delivery,senders:unique(receipts.map(t=>t.sender)),clicked:task.clickTracking?(sent&&clicked.has(user.key)):null}];
+      });
+      const coveredUsers=users.filter(u=>u.sent).length;
+      return {...company,users,sent:coveredUsers>0,coveredUsers,taskOwners:unique(users.flatMap(u=>u.senders)),expectedUsers:users.length,
+        linkedCustomers:unique(users.flatMap(u=>u.customerIds)).length,successRate:users.length?coveredUsers/users.length:null,
+        clickedUsers:task.clickTracking?users.filter(u=>u.clicked).length:null};
+    }).filter(c=>c.users.length);
+  }
+  function taskMetrics(task){
+    const recipients=new Map();
+    for(const target of task.targets){const key=personKey(target),existing=recipients.get(key);if(!existing||target.delivery==='sent')recipients.set(key,target);}
+    const successful=[...recipients.values()].filter(t=>t.delivery==='sent').length;
+    const clicks=new Set((task.clicks||[]).map(c=>c.personKey).filter(key=>recipients.get(key)?.delivery==='sent'));
+    const companies=taskCompanies(task);
+    const roster=new Set(task.friendKeys||[]);
+    const addedFriends=unique(task.targets.filter(t=>t.externalId&&t.isFriend!==false)
+      .map(t=>(t.corpId||'demo-corp')+':'+t.externalId).filter(key=>roster.has(key))).length;
+    return {addedFriends,accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
+      successful,successRate:recipients.size?successful/recipients.size:null,clicked:task.clickTracking?clicks.size:null,ctr:task.clickTracking&&successful?clicks.size/successful:null};
+  }
+  function bindingOverview(state){
+    const companies=new Map(),companyCodes=new Map();
+    for(const company of state.reporting.companies){
+      const code=String(company.code??'').trim();
+      if(!code)continue;
+      companyCodes.set(company.id,code);
+      if(!companies.has(code))companies.set(code,{code,name:company.name,automatic:new Set(),manual:new Set()});
+    }
+    const users=new Map(state.directory.users.map(user=>[user.id,user]));
+    for(const record of state.directory.records){
+      const identity=bindingIdentity(record),company=companies.get(companyCodes.get(users.get(record.id)?.companyId));
+      // Use the current binding, not the source person's UnionID retained after unbinding.
+      if(company&&isBound(record))company[record.bindingStatus].add(identity);
+    }
+    const rows=[...companies.values()].map(company=>{
+      const automatic=company.automatic.size,manual=company.manual.size;
+      return {code:company.code,name:company.name,users:new Set([...company.automatic,...company.manual]).size,automatic,manual,mode:automatic&&manual?'mixed':automatic?'automatic':manual?'manual':'unbound'};
+    });
+    return {companies:rows,total:rows.length,bound:rows.filter(c=>c.users>0).length,automatic:rows.filter(c=>c.automatic>0).length,manual:rows.filter(c=>c.manual>0).length,mixed:rows.filter(c=>c.mode==='mixed').length,unbound:rows.filter(c=>c.mode==='unbound').length};
+  }
+  function demoData(){
+    const contacts=['X','Y','Z','W','Q','R'].map((id,index)=>({id,name:id+' 好友',phone:'138****100'+(index+1),email:id.toLowerCase()+'@example.com',uid:'uid-'+id,corpId:'demo-corp',externalId:'wm-'+id,unionid:id==='R'?'':'ui-'+id,sender:'销售示例'}));
+    const companies=[
+      {id:'COMPANY_A',code:'CODE_A',name:'示例烘焙公司 A',customerIds:['A','A2']},
+      {id:'COMPANY_B',code:'CODE_B',name:'示例餐饮公司 B',customerIds:['B']},
+      {id:'COMPANY_C',code:'CODE_C',name:'示例食品公司 C',customerIds:['C']}
+    ];
+    const leads=[['X','A'],['Y','A2'],['Z','B'],['W','C']].map(([id,customerId])=>({id:'LEAD-'+id,unionid:'ui-'+id,customerId}));
+    const target=(id,delivery,deliveryTime=null)=>({...contacts.find(p=>p.id===id),delivery,deliveryTime});
+    const tasks=[
+      {id:'WECOM-001',name:'冬季烘焙产品资讯',time:'2026-11-30T02:00:00.000Z',message:'您好，本期烘焙产品资讯已更新。欢迎了解奶油、黄油与芝士的应用方案，详情请联系您的专属销售。',attachment:{type:'link',title:'冬季烘焙应用方案',description:'产品资讯与应用建议 · 示例链接卡片'},targets:[target('X','sent','2026-11-30T02:05:00.000Z'),target('Y','pending')]},
+      {id:'WECOM-002',name:'餐饮客户月末关怀',time:'2026-11-29T06:30:00.000Z',message:'您好，月末备货计划开始啦。如需了解餐饮产品库存及配送安排，请联系专属销售。',targets:[target('Z','failed')]},
+      {id:'WECOM-003',name:'客户资料核对提醒',time:'2026-11-28T01:30:00.000Z',message:'您好，请协助核对公司及账号资料，以便提供产品与服务资讯。',targets:[target('Q','sent','2026-11-28T01:35:00.000Z'),target('R','sent','2026-11-28T01:36:00.000Z')]}
+    ];
+    const companyNames=['示例烘焙公司 A','示例餐饮公司 B','示例食品公司 C','示例酒店公司 D','示例零售公司 E','示例供应链公司 F','示例咖啡公司 G','示例商贸公司 H','示例连锁公司 I','示例食品公司 J','示例餐饮公司 K','示例烘焙公司 L'];
+    const names=['张晨','李欣','王宁','陈悦','刘洋','赵敏','周航','吴桐','徐佳','孙睿','胡静','郑凯'];
+    for(let i=0;i<companyNames.length;i++){
+      const letter=String.fromCharCode(65+i);
+      let company=companies.find(c=>c.code==='CODE_'+letter);
+      if(!company){company={id:'COMPANY_'+letter,code:'CODE_'+letter,name:companyNames[i],customerIds:[]};companies.push(company);}
+      const existing=leads.filter(l=>company.customerIds.includes(l.customerId)).length;
+      for(let j=existing;j<12;j++){
+        const suffix=letter+String(j+1).padStart(2,'0'),id='USER-'+suffix,customerId='CUST-'+suffix;
+        contacts.push({id,name:names[j],phone:'139****'+String((i+1)*100+j+1).padStart(4,'0'),email:suffix.toLowerCase()+'@example.com',uid:'uid-'+suffix,corpId:'demo-corp',externalId:'wm-'+suffix,unionid:'ui-'+suffix,sender:'销售示例'});
+        leads.push({id:'LEAD-'+suffix,unionid:'ui-'+suffix,customerId});company.customerIds.push(customerId);
+      }
+    }
+    const subjects=['新品资料定向推送','客户关怀与服务回访','节前备货提醒','产品资料补充通知','会员权益更新'];
+    for(let batch=0;batch<3;batch++)for(let stateIndex=0;stateIndex<5;stateIndex++){
+      const state=['sent','partial','pending','failed','unknown'][stateIndex],index=batch*5+stateIndex;
+      const minute=50-stateIndex*10;
+      const sentAt=`2026-11-${30-batch}T03:${minute+2}:00.000Z`,createdAt=`2026-11-${30-batch}T03:${minute}:00.000Z`;
+      const targets=[];
+      for(let offset=0;offset<6;offset++){
+        const company=companies[(batch*3+offset)%companies.length];
+        const ids=leads.filter(l=>company.customerIds.includes(l.customerId)).map(l=>l.unionid);
+        contacts.filter(p=>ids.includes(p.unionid)).slice(0,8).forEach((p,j)=>{
+          const delivery=state==='partial'?(offset<3&&j<4?'sent':['pending','failed','unknown'][j%3]):state;
+          targets.push({...p,delivery,deliveryTime:delivery==='sent'?sentAt:null});
+        });
+      }
+      tasks.push({id:'SAMPLE-'+String(index+1).padStart(3,'0'),name:subjects[stateIndex]+'（'+['一','二','三'][batch]+'）',time:createdAt,message:'您好，'+subjects[stateIndex]+'信息已更新。本期提供产品资料、应用建议及服务安排，请查收；如有需要，请联系您的专属销售。',targets});
+    }
+    const directory={sampleVersion:2,companies,leads,contacts,tasks,companySource:'市场线索－公司',syncedAt:'2026-11-30T04:00:00.000Z'};
+    prepareCompanyDetails(directory);saveLedgers(directory);prepareMeetingReports(directory);return directory;
+  }
+  function resolve(target,directory){
+    if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
+    const leads=directory.leads.filter(l=>leadPeople(l).includes(target.unionid));
+    if(!leads.length)return {matches:[],issues:['UnionID 未匹配到线索']};
+    const matches=[],issues=[];
+    for(const lead of leads){
+      if(!lead.customerId){issues.push('线索缺少 Customer ID');continue;}
+      const records=directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId));
+      if(!records.length){issues.push('Customer ID 未匹配到公司对象');continue;}
+      if(records.some(c=>!hasCompanyCode(c))){issues.push('公司对象缺少 Customer Code');continue;}
+      const codes=unique(records.map(c=>c.code));
+      if(codes.length!==1){issues.push('Customer ID 对应多个 Customer Code，需核对');continue;}
+      const companies=directory.companies.filter(c=>c.code===codes[0]);
+      if(unique(companies.map(c=>c.name)).length>1){issues.push('Customer Code 对应不同公司信息，需核对');continue;}
+      const company=companies[0];
+      if(!matches.some(m=>m.leadId===lead.id&&m.companyCode===company.code))matches.push({leadId:lead.id,customerId:lead.customerId,companyCode:company.code,company:company.name});
+    }
+    return {matches,issues:unique(issues)};
+  }
+  function linkedLeads(directory){
+    return directory.leads.filter(lead=>!lead.unlinked).flatMap(lead=>{
+      const unionids=leadPeople(lead);
+      return (unionids.length?unionids:['']).map(unionid=>{
+      const person=unionid?directory.contacts.find(p=>p.unionid===unionid):null;
+      const companies=lead.customerId?directory.companies.filter(c=>(c.customerIds||[]).includes(lead.customerId)):[];
+      const codes=unique(companies.map(c=>c.code)),names=unique(companies.map(c=>c.name));
+      const matched=codes.length===1&&names.length<=1&&companies.every(c=>c.code);
+      const personCompany=directory.companies.find(c=>c.id===person?.companyId);
+      return {id:lead.id,unionid,name:person?.name??lead.name??'',phone:person?.phone??lead.phone??'',company:personCompany?.name||(matched?(names[0]||''):companies.length?'待核对':''),customerId:lead.customerId||'',customerCode:matched?codes[0]:''};
+      });
+    });
+  }
+  function taskRows(directory,task){
+    const recipients=new Map();
+    task.targets.forEach((target,index)=>{
+      const key=target.unionid||target.externalId||target.id?personKey(target):'unidentified-'+index;
+      const previous=recipients.get(key);
+      // A successful receipt remains authoritative when another sender has not sent.
+      if(!previous||previous.delivery!=='sent'||(target.delivery==='sent'&&(target.deliveryTime||'')>(previous.deliveryTime||'')))recipients.set(key,target);
+    });
+    return [...recipients].map(([key,target])=>({key,target,...resolve(target,directory)}));
+  }
+  function userRecord(person,matches,receipt){
+    return {key:personKey(person),name:person.name||'',phone:person.phone||'',email:person.email||'',uid:person.uid||'',unionid:person.unionid||'',customerIds:unique(matches.map(m=>m.customerId)),sent:receipt?.target.delivery==='sent',delivery:receipt?.target.delivery||'not_targeted',deliveryTime:receipt?.target.deliveryTime||null};
+  }
+  function buildLedger(directory,task){
+    const rows=taskRows(directory,task);
+    const people=new Map(directory.contacts.map(p=>[personKey(p),p]));
+    for(const row of rows)people.set(row.key,{...row.target,...people.get(row.key)});
+    const companies=directory.companies.filter(hasCompanyCode).map((company,index)=>{
+      const users=[];
+      for(const person of people.values()){
+        const matches=resolve(person,directory).matches.filter(m=>company.code&&m.companyCode===company.code);
+        if(matches.length)users.push(userRecord(person,matches,rows.find(r=>r.key===personKey(person))));
+      }
+      return {id:company.id||company.code||'missing-'+index,name:company.name,code:company.code||'',...Object.fromEntries(companyFields.map(field=>[field,company[field]||''])),users,sent:users.some(u=>u.sent),coveredUsers:users.filter(u=>u.sent).length};
+    });
+    const counts={};for(const row of rows){const status=row.target.delivery in deliveryLabels?row.target.delivery:'unknown';counts[status]=(counts[status]||0)+1;}
+    const successful=counts.sent||0;
+    const status=!rows.length?'pending':successful===rows.length?'sent':successful?'partial':counts.pending?'pending':counts.unknown?'unknown':'failed';
+    const sentTimes=rows.filter(r=>r.target.delivery==='sent').map(r=>r.target.deliveryTime).filter(Boolean).sort();
+    return {version:1,recordedAt:directory.syncedAt||directory.pulledAt||new Date().toISOString(),companies,coveredCompanies:unique(companies.filter(c=>c.sent).map(c=>c.code)).length,status,sendTime:task.sendTime||sentTimes[0]||null,counts,unmatched:rows.filter(r=>!r.matches.length).map(r=>({...userRecord({...r.target,...people.get(r.key)},[],r),issues:r.issues}))};
+  }
+  function saveLedgers(directory){
+    let changed=false;
+    for(const task of directory.tasks)if(!task.ledger){task.ledger=buildLedger(directory,task);changed=true;}
+    return changed;
+  }
+  const taskStatusLabels={sent:'已发送',partial:'部分发送',pending:'待发送',failed:'发送失败',unknown:'待同步'};
+  function snapshotTarget(target,state) {
+    const associations=state.accounts.flatMap(account=>{
+      if(state.blocked.some(r=>r.person===target.person&&r.account===account.id))return [];
+      const sources=[];
+      if(state.events.some(e=>e.person===target.person&&e.account===account.id))sources.push('历史登录');
+      if(state.bindings.some(e=>e.person===target.person&&e.account===account.id))sources.push('人工绑定');
+      if(!sources.length)return [];
+      return [{leadId:account.leadId||'DEMO-LEAD-'+account.id,customerId:account.id,customerCode:account.code||'',company:account.company||'',sfContactId:account.sfContactId||'',salesName:account.salesName||'',salesId:account.salesId||'',salesOffice:account.salesOffice||'',region:account.region||'待同步',leadStatus:account.status||'待同步',sources,matched:target.accounts.includes(account.id)}];
+    });
+    return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
+  }
+  const model={bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
+  if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
+})(globalThis);
+
+</script>
+<script>/* Browser-only transport for the GitHub Pages demo. Business rules are inserted by build-pages.cjs. */
+(()=>{
+  'use strict';
+  const reportModel=window.ReportModel;
+  const storageKey='sinodis.integrated-demo.v1';
+  let state,dirty=false;
+  const snapshots=new Map();
+  const legacyExamples={
+  "companies": [
+    {
+      "id": "co-xinuo",
+      "name": "西诺迪斯食品（上海）有限公司"
+    },
+    {
+      "id": "co-zhiqu",
+      "name": "北京致趣科技有限公司"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "ct-1001",
+      "relationId": "REL-0101",
+      "name": "周亦宁",
+      "customerId": "41081",
+      "phone": "138****2406",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7101",
+      "unionId": "union_demo_c101"
+    },
+    {
+      "id": "ct-1002",
+      "relationId": "REL-0102",
+      "name": "林书瑶",
+      "customerId": "41082",
+      "phone": "139****4812",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7102",
+      "unionId": "union_demo_c102",
+      "initialLeadId": "LD-5202"
+    },
+    {
+      "id": "ct-1003",
+      "relationId": "REL-0103",
+      "name": "陈子恒",
+      "customerId": "41083",
+      "phone": "137****8930",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7103",
+      "unionId": "union_demo_c103"
+    },
+    {
+      "id": "ct-1004",
+      "relationId": "REL-0104",
+      "name": "许安然",
+      "customerId": "41084",
+      "phone": "136****5168",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7104",
+      "unionId": "union_demo_c104"
+    },
+    {
+      "id": "ct-1005",
+      "relationId": "REL-0105",
+      "name": "程雨薇",
+      "customerId": null,
+      "phone": "158****7309",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7105",
+      "unionId": "union_demo_c105"
+    },
+    {
+      "id": "ct-1006",
+      "relationId": "REL-0106",
+      "name": "宋远",
+      "customerId": "41086",
+      "phone": "152****6023",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7106",
+      "unionId": "union_demo_c106",
+      "simulateWriteFailure": true
+    },
+    {
+      "id": "ct-1007",
+      "relationId": "REL-0107",
+      "name": "高思远",
+      "customerId": "41082",
+      "phone": "135****0781",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7102",
+      "unionId": "union_demo_j107",
+      "initialLeadId": "LD-5202"
+    },
+    {
+      "id": "ct-1008",
+      "relationId": "REL-0108",
+      "name": "何知夏",
+      "customerId": "41088",
+      "phone": "150****2105",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7108",
+      "unionId": "union_demo_j108"
+    },
+    {
+      "id": "ct-1009",
+      "relationId": "REL-0109",
+      "name": "叶青禾",
+      "customerId": "041089",
+      "phone": "188****3760",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7109",
+      "unionId": "union_demo_q109"
+    },
+    {
+      "id": "ct-1010",
+      "relationId": "REL-0110",
+      "name": "沈嘉言",
+      "customerId": "42010",
+      "phone": "136****2010",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7110",
+      "unionId": "union_demo_x110",
+      "leadId": "LD-5310",
+      "initialLeadId": "LD-5310"
+    },
+    {
+      "id": "ct-1011",
+      "relationId": "REL-0111",
+      "name": "赵以宁",
+      "customerId": "42011",
+      "phone": "150****2011",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7111",
+      "unionId": "union_demo_x111",
+      "leadId": "LD-5311",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1012",
+      "relationId": "REL-0112",
+      "name": "田雨桐",
+      "customerId": "42012",
+      "phone": "155****2012",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7112",
+      "unionId": "union_demo_x112",
+      "leadId": "LD-5312",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1013",
+      "relationId": "REL-0113",
+      "name": "唐思齐",
+      "customerId": "42013",
+      "phone": "177****2013",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7113",
+      "unionId": "union_demo_x113",
+      "leadId": "LD-5313",
+      "initialLeadId": "LD-5313"
+    },
+    {
+      "id": "ct-1014",
+      "relationId": "REL-0114",
+      "name": "蒋清越",
+      "customerId": "42014",
+      "phone": "186****2014",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7114",
+      "unionId": "union_demo_x114",
+      "leadId": "LD-5314",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1015",
+      "relationId": "REL-0115",
+      "name": "韩星河",
+      "customerId": "42015",
+      "phone": "199****2015",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7115",
+      "unionId": "union_demo_x115",
+      "leadId": "LD-5315",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1016",
+      "relationId": "REL-0116",
+      "name": "邵知远",
+      "customerId": "42016",
+      "phone": "130****2016",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7116",
+      "unionId": "union_demo_x116",
+      "leadId": "LD-5316",
+      "initialLeadId": "LD-5316"
+    },
+    {
+      "id": "ct-1017",
+      "relationId": "REL-0117",
+      "name": "罗悦然",
+      "customerId": "42017",
+      "phone": "133****2017",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7117",
+      "unionId": "union_demo_x117",
+      "leadId": "LD-5317",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1018",
+      "relationId": "REL-0118",
+      "name": "苏向晚",
+      "customerId": "42018",
+      "phone": "136****2018",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7118",
+      "unionId": "union_demo_x118",
+      "leadId": "LD-5318",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1019",
+      "relationId": "REL-0119",
+      "name": "林言舟",
+      "customerId": "42019",
+      "phone": "150****2019",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7119",
+      "unionId": "union_demo_x119",
+      "leadId": "LD-5319",
+      "initialLeadId": "LD-5319"
+    },
+    {
+      "id": "ct-1020",
+      "relationId": "REL-0120",
+      "name": "傅佳音",
+      "customerId": "42020",
+      "phone": "155****2020",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7120",
+      "unionId": "union_demo_x120",
+      "leadId": "LD-5320",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1021",
+      "relationId": "REL-0121",
+      "name": "姚晨曦",
+      "customerId": "42021",
+      "phone": "177****2021",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7121",
+      "unionId": "union_demo_x121",
+      "leadId": "LD-5321",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1022",
+      "relationId": "REL-0122",
+      "name": "潘景行",
+      "customerId": "42022",
+      "phone": "186****2022",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7122",
+      "unionId": "union_demo_x122",
+      "leadId": "LD-5322",
+      "initialLeadId": "LD-5322"
+    },
+    {
+      "id": "ct-1023",
+      "relationId": "REL-0123",
+      "name": "程云舒",
+      "customerId": "42023",
+      "phone": "199****2023",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7123",
+      "unionId": "union_demo_x123",
+      "leadId": "LD-5323",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1024",
+      "relationId": "REL-0124",
+      "name": "顾清扬",
+      "customerId": "42024",
+      "phone": "130****2024",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7124",
+      "unionId": "union_demo_x124",
+      "leadId": "LD-5324",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1025",
+      "relationId": "REL-0125",
+      "name": "彭之航",
+      "customerId": "42025",
+      "phone": "133****2025",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7125",
+      "unionId": "union_demo_x125",
+      "leadId": "LD-5325",
+      "initialLeadId": "LD-5325"
+    },
+    {
+      "id": "ct-1026",
+      "relationId": "REL-0126",
+      "name": "魏嘉树",
+      "customerId": "42026",
+      "phone": "136****2026",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7126",
+      "unionId": "union_demo_x126",
+      "leadId": "LD-5326",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1027",
+      "relationId": "REL-0127",
+      "name": "冯雪晴",
+      "customerId": "42027",
+      "phone": "150****2027",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7127",
+      "unionId": "union_demo_x127",
+      "leadId": "LD-5327",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1028",
+      "relationId": "REL-0128",
+      "name": "谢明哲",
+      "customerId": "42028",
+      "phone": "155****2028",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7128",
+      "unionId": "union_demo_x128",
+      "leadId": "LD-5328",
+      "initialLeadId": "LD-5328"
+    },
+    {
+      "id": "ct-1029",
+      "relationId": "REL-0129",
+      "name": "乔可欣",
+      "customerId": "42029",
+      "phone": "177****2029",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7129",
+      "unionId": "union_demo_x129",
+      "leadId": "LD-5329",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1030",
+      "relationId": "REL-0130",
+      "name": "贺子谦",
+      "customerId": "42030",
+      "phone": "186****2030",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7130",
+      "unionId": "union_demo_x130",
+      "leadId": "LD-5330",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1031",
+      "relationId": "REL-0131",
+      "name": "陆听澜",
+      "customerId": "42031",
+      "phone": "199****2031",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7131",
+      "unionId": "union_demo_x131",
+      "leadId": "LD-5331",
+      "initialLeadId": "LD-5331"
+    },
+    {
+      "id": "ct-1032",
+      "relationId": "REL-0132",
+      "name": "杜若安",
+      "customerId": "42032",
+      "phone": "130****2032",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7132",
+      "unionId": "union_demo_x132",
+      "leadId": "LD-5332",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1033",
+      "relationId": "REL-0133",
+      "name": "邓语乔",
+      "customerId": "42033",
+      "phone": "133****2033",
+      "companyId": "co-xinuo",
+      "oneId": "one_demo_7133",
+      "unionId": "union_demo_x133",
+      "leadId": "LD-5333",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1034",
+      "relationId": "REL-0134",
+      "name": "蒋书宁",
+      "customerId": "42034",
+      "phone": "136****2034",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7134",
+      "unionId": "union_demo_z134",
+      "leadId": "LD-5334",
+      "initialLeadId": "LD-5334"
+    },
+    {
+      "id": "ct-1035",
+      "relationId": "REL-0135",
+      "name": "谭一诺",
+      "customerId": "42035",
+      "phone": "150****2035",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7135",
+      "unionId": "union_demo_z135",
+      "leadId": "LD-5335",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1036",
+      "relationId": "REL-0136",
+      "name": "许景初",
+      "customerId": "42036",
+      "phone": "155****2036",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7136",
+      "unionId": "union_demo_z136",
+      "leadId": "LD-5336",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1037",
+      "relationId": "REL-0137",
+      "name": "丁月白",
+      "customerId": "42037",
+      "phone": "177****2037",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7137",
+      "unionId": "union_demo_z137",
+      "leadId": "LD-5337",
+      "initialLeadId": "LD-5337"
+    },
+    {
+      "id": "ct-1038",
+      "relationId": "REL-0138",
+      "name": "陶然",
+      "customerId": "42038",
+      "phone": "186****2038",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7138",
+      "unionId": "union_demo_z138",
+      "leadId": "LD-5338",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1039",
+      "relationId": "REL-0139",
+      "name": "邱景明",
+      "customerId": "42039",
+      "phone": "199****2039",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7139",
+      "unionId": "union_demo_z139",
+      "leadId": "LD-5339",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1040",
+      "relationId": "REL-0140",
+      "name": "宋南栀",
+      "customerId": "42040",
+      "phone": "130****2040",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7140",
+      "unionId": "union_demo_z140",
+      "leadId": "LD-5340",
+      "initialLeadId": "LD-5340"
+    },
+    {
+      "id": "ct-1041",
+      "relationId": "REL-0141",
+      "name": "陈嘉禾",
+      "customerId": "42041",
+      "phone": "133****2041",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7141",
+      "unionId": "union_demo_z141",
+      "leadId": "LD-5341",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1042",
+      "relationId": "REL-0142",
+      "name": "蔡子墨",
+      "customerId": "42042",
+      "phone": "136****2042",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7142",
+      "unionId": "union_demo_z142",
+      "leadId": "LD-5342",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1043",
+      "relationId": "REL-0143",
+      "name": "余星晴",
+      "customerId": "42043",
+      "phone": "150****2043",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7143",
+      "unionId": "union_demo_z143",
+      "leadId": "LD-5343",
+      "initialLeadId": "LD-5343"
+    },
+    {
+      "id": "ct-1044",
+      "relationId": "REL-0144",
+      "name": "卢言初",
+      "customerId": "42044",
+      "phone": "155****2044",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7144",
+      "unionId": "union_demo_z144",
+      "leadId": "LD-5344",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1045",
+      "relationId": "REL-0145",
+      "name": "顾亦凡",
+      "customerId": "42045",
+      "phone": "177****2045",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7145",
+      "unionId": "union_demo_z145",
+      "leadId": "LD-5345",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1046",
+      "relationId": "REL-0146",
+      "name": "孟语桐",
+      "customerId": "42046",
+      "phone": "186****2046",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7146",
+      "unionId": "union_demo_z146",
+      "leadId": "LD-5346",
+      "initialLeadId": "LD-5346"
+    },
+    {
+      "id": "ct-1047",
+      "relationId": "REL-0147",
+      "name": "唐乐川",
+      "customerId": "42047",
+      "phone": "199****2047",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7147",
+      "unionId": "union_demo_z147",
+      "leadId": "LD-5347",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1048",
+      "relationId": "REL-0148",
+      "name": "谢思成",
+      "customerId": "42048",
+      "phone": "130****2048",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7148",
+      "unionId": "union_demo_z148",
+      "leadId": "LD-5348",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1049",
+      "relationId": "REL-0149",
+      "name": "江予希",
+      "customerId": "42049",
+      "phone": "133****2049",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7149",
+      "unionId": "union_demo_z149",
+      "leadId": "LD-5349",
+      "initialLeadId": "LD-5349"
+    },
+    {
+      "id": "ct-1050",
+      "relationId": "REL-0150",
+      "name": "胡子越",
+      "customerId": "42050",
+      "phone": "136****2050",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7150",
+      "unionId": "union_demo_z150",
+      "leadId": "LD-5350",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1051",
+      "relationId": "REL-0151",
+      "name": "周明悦",
+      "customerId": "42051",
+      "phone": "150****2051",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7151",
+      "unionId": "union_demo_z151",
+      "leadId": "LD-5351",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1052",
+      "relationId": "REL-0152",
+      "name": "樊锦书",
+      "customerId": "42052",
+      "phone": "155****2052",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7152",
+      "unionId": "union_demo_z152",
+      "leadId": "LD-5352",
+      "initialLeadId": "LD-5352"
+    },
+    {
+      "id": "ct-1053",
+      "relationId": "REL-0153",
+      "name": "秦向南",
+      "customerId": "42053",
+      "phone": "177****2053",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7153",
+      "unionId": "union_demo_z153",
+      "leadId": "LD-5353",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1054",
+      "relationId": "REL-0154",
+      "name": "谷小满",
+      "customerId": "42054",
+      "phone": "186****2054",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7154",
+      "unionId": "union_demo_z154",
+      "leadId": "LD-5354",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1055",
+      "relationId": "REL-0155",
+      "name": "白清欢",
+      "customerId": "42055",
+      "phone": "199****2055",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7155",
+      "unionId": "union_demo_z155",
+      "leadId": "LD-5355",
+      "initialLeadId": "LD-5355"
+    },
+    {
+      "id": "ct-1056",
+      "relationId": "REL-0156",
+      "name": "易松远",
+      "customerId": "42056",
+      "phone": "130****2056",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7156",
+      "unionId": "union_demo_z156",
+      "leadId": "LD-5356",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1057",
+      "relationId": "REL-0157",
+      "name": "袁景宁",
+      "customerId": "42057",
+      "phone": "133****2057",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7157",
+      "unionId": "union_demo_z157",
+      "leadId": "LD-5357",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1058",
+      "relationId": "REL-0158",
+      "name": "夏星屿",
+      "customerId": "42058",
+      "phone": "136****2058",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7158",
+      "unionId": "union_demo_z158",
+      "leadId": "LD-5358",
+      "initialLeadId": "LD-5358"
+    },
+    {
+      "id": "ct-1059",
+      "relationId": "REL-0159",
+      "name": "钟思涵",
+      "customerId": "42059",
+      "phone": "150****2059",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7159",
+      "unionId": "union_demo_z159",
+      "leadId": "LD-5359",
+      "initialLeadId": null
+    },
+    {
+      "id": "ct-1060",
+      "relationId": "REL-0160",
+      "name": "梁言溪",
+      "customerId": "42060",
+      "phone": "155****2060",
+      "companyId": "co-zhiqu",
+      "oneId": "one_demo_7160",
+      "unionId": "union_demo_z160",
+      "leadId": "LD-5360",
+      "initialLeadId": null
+    }
+  ],
+  "leads": [
+    {
+      "id": "LD-5201",
+      "customerId": "41081"
+    },
+    {
+      "id": "LD-5202",
+      "customerId": "41082"
+    },
+    {
+      "id": "LD-5204",
+      "customerId": "41084"
+    },
+    {
+      "id": "LD-5205",
+      "customerId": "41084"
+    },
+    {
+      "id": "LD-5206",
+      "customerId": "41086"
+    },
+    {
+      "id": "LD-5208",
+      "customerId": "41088"
+    },
+    {
+      "id": "LD-5209",
+      "customerId": "041089"
+    },
+    {
+      "id": "LD-5310",
+      "customerId": "42010"
+    },
+    {
+      "id": "LD-5311",
+      "customerId": "42011"
+    },
+    {
+      "id": "LD-5312",
+      "customerId": "42012"
+    },
+    {
+      "id": "LD-5313",
+      "customerId": "42013"
+    },
+    {
+      "id": "LD-5314",
+      "customerId": "42014"
+    },
+    {
+      "id": "LD-5315",
+      "customerId": "42015"
+    },
+    {
+      "id": "LD-5316",
+      "customerId": "42016"
+    },
+    {
+      "id": "LD-5317",
+      "customerId": "42017"
+    },
+    {
+      "id": "LD-5318",
+      "customerId": "42018"
+    },
+    {
+      "id": "LD-5319",
+      "customerId": "42019"
+    },
+    {
+      "id": "LD-5320",
+      "customerId": "42020"
+    },
+    {
+      "id": "LD-5321",
+      "customerId": "42021"
+    },
+    {
+      "id": "LD-5322",
+      "customerId": "42022"
+    },
+    {
+      "id": "LD-5323",
+      "customerId": "42023"
+    },
+    {
+      "id": "LD-5324",
+      "customerId": "42024"
+    },
+    {
+      "id": "LD-5325",
+      "customerId": "42025"
+    },
+    {
+      "id": "LD-5326",
+      "customerId": "42026"
+    },
+    {
+      "id": "LD-5327",
+      "customerId": "42027"
+    },
+    {
+      "id": "LD-5328",
+      "customerId": "42028"
+    },
+    {
+      "id": "LD-5329",
+      "customerId": "42029"
+    },
+    {
+      "id": "LD-5330",
+      "customerId": "42030"
+    },
+    {
+      "id": "LD-5331",
+      "customerId": "42031"
+    },
+    {
+      "id": "LD-5332",
+      "customerId": "42032"
+    },
+    {
+      "id": "LD-5333",
+      "customerId": "42033"
+    },
+    {
+      "id": "LD-5334",
+      "customerId": "42034"
+    },
+    {
+      "id": "LD-5335",
+      "customerId": "42035"
+    },
+    {
+      "id": "LD-5336",
+      "customerId": "42036"
+    },
+    {
+      "id": "LD-5337",
+      "customerId": "42037"
+    },
+    {
+      "id": "LD-5338",
+      "customerId": "42038"
+    },
+    {
+      "id": "LD-5339",
+      "customerId": "42039"
+    },
+    {
+      "id": "LD-5340",
+      "customerId": "42040"
+    },
+    {
+      "id": "LD-5341",
+      "customerId": "42041"
+    },
+    {
+      "id": "LD-5342",
+      "customerId": "42042"
+    },
+    {
+      "id": "LD-5343",
+      "customerId": "42043"
+    },
+    {
+      "id": "LD-5344",
+      "customerId": "42044"
+    },
+    {
+      "id": "LD-5345",
+      "customerId": "42045"
+    },
+    {
+      "id": "LD-5346",
+      "customerId": "42046"
+    },
+    {
+      "id": "LD-5347",
+      "customerId": "42047"
+    },
+    {
+      "id": "LD-5348",
+      "customerId": "42048"
+    },
+    {
+      "id": "LD-5349",
+      "customerId": "42049"
+    },
+    {
+      "id": "LD-5350",
+      "customerId": "42050"
+    },
+    {
+      "id": "LD-5351",
+      "customerId": "42051"
+    },
+    {
+      "id": "LD-5352",
+      "customerId": "42052"
+    },
+    {
+      "id": "LD-5353",
+      "customerId": "42053"
+    },
+    {
+      "id": "LD-5354",
+      "customerId": "42054"
+    },
+    {
+      "id": "LD-5355",
+      "customerId": "42055"
+    },
+    {
+      "id": "LD-5356",
+      "customerId": "42056"
+    },
+    {
+      "id": "LD-5357",
+      "customerId": "42057"
+    },
+    {
+      "id": "LD-5358",
+      "customerId": "42058"
+    },
+    {
+      "id": "LD-5359",
+      "customerId": "42059"
+    },
+    {
+      "id": "LD-5360",
+      "customerId": "42060"
+    }
+  ]
+}
+;
+const fieldDefinitions=[
+  ['company','公司','公司与客户','文本'],['sfstatus','SF线索状态','公司与客户','选项'],
+  ['name','contact-用户姓名','公司与客户','文本'],['phone','手机号码','公司与客户','手机号'],
+  ['customerid','Customer ID','公司与客户','文本'],['code','Customer Code','公司与客户','文本'],
+  ['customerCategory','客户类别','公司与客户','选项'],['customerType','客户类型','公司与客户','选项'],['channel','客户渠道','公司与客户','选项'],
+  ['unionid','UnionID','公司与客户','文本'],
+  ['inactive','是否14天未下单','购买与订单','是/否'],['days','最近一次购买距今天数','购买与订单','数值'],
+  ['purchaseChannel','最近一次购买渠道','购买与订单','选项'],['online','近90天内线上下单百分比','购买与订单','百分比'],
+  ['frequency','近90天 Frequency','购买与订单','数值'],['categories','近90天内Total购买产品一级类目数','购买与订单','数值'],
+  ['brands','近90天内Total购买品牌数','购买与订单','数值'],['quantity','近90天内Total购买平均件数','购买与订单','数值'],
+  ['amount','近90天内Total购买总金额','购买与订单','金额'],['average','近90天内Total购买平均金额','购买与订单','金额'],
+  ['eligible','是否符合会员资格','会员与优惠','是/否'],['joined','入会时间','会员与优惠','日期'],
+  ['upgrade','距离升级还需消费金额','会员与优惠','金额'],['maintain','距离保级还需消费金额','会员与优惠','金额'],
+  ['points','总积分','会员与优惠','数值'],['expiringPoints','30天内到期积分数','会员与优惠','数值'],
+  ['coupons','当前可用优惠券张数','会员与优惠','数值'],['expiringCoupons','30天内到期的优惠券张数','会员与优惠','数值']
+].map(([key,label,group,type])=>({key,label,group,type,source:'市场线索'}));
+const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
+const bindingSalesUsers=[demoSalesUser,{userId:'wecom-sales-002',userName:'张敏'},{userId:'wecom-cs',userName:'CS通用账号'},{userId:'wecom-dc',userName:'DC通用账号'}];
+// Sample sales offices are independent of the company's geographic region.
+const memberOffices=['上海','杭州','上海','上海','广州','北京','南京','深圳'];
+const memberDepartments=['华东销售部','华东销售部','客户服务部','渠道管理部','华南销售部','华北销售部','华东销售部','华南销售部'];
+bindingSalesUsers.push(...['李晨','陈嘉','王宁','许然'].map((userName,i)=>({userName,userId:'wecom-sales-00'+(i+3)})));
+bindingSalesUsers.forEach((m,i)=>Object.assign(m,{department:memberDepartments[i],salesOffice:memberOffices[i],active:true}));
+const companyAccessMessage='该公司不是你负责的，请重新输入';
+const companyAliases={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
+const demoContactRoles=['Admin','采购','Chef'];
+const demoCustomerCategories=['Bakery & Pastry store','Restaurant','Catering','Tea/Coffee store','OEM','EC','Hotel','Wholesaler'];
+const demoCustomerTypes=['Indirect','Direct'];
+const demoCustomerChannels=['DS','WS','KA','QSR','B2B'];
+const demoCompanyCodes={'co-xinuo':'DEMO_SINODIS','co-zhiqu':'DEMO_BESCHANNELS'};
+// Seed automatic events name their matched lead; CustomerID 41084 has two candidates.
+const automaticLoginExamples={'REL-0104':'LD-5204','REL-0106':'LD-5206','REL-0110':'LD-5310','REL-0113':'LD-5313','REL-0108':'LD-5208','REL-0134':'LD-5334','REL-0137':'LD-5337'};
+function mobileExampleAccounts(){
+  return ['晨光烘焙','晨光烘焙','麦香工坊','悦享餐饮','蓝湾酒店','星河咖啡','青禾食品','丰味餐厅','云朵甜品','湖畔餐饮','南风烘焙','拾光咖啡'].map((name,i)=>{
+    const n=String(i+1).padStart(3,'0');
+    return {id:'SAMPLE_'+n,code:'SAMPLE_CODE_'+n,company:'示例'+name,amount:String(6800+i*850),status:'Qualified',coupons:String(i%3),days:String(3+i),frequency:String(1+i%5)};
+  });
+}
+function mobileExampleBinding(account){return {id:'MOBILE-SAMPLE-'+account.id,person:'X',account:account.id,reason:'演示已核实的补充账号',time:'2026-12-01T02:00:00.000Z',actor:'企微销售'}}
+function mobileExampleLogins(){return mobileExampleAccounts().map((account,i)=>({id:'MOBILE-LOGIN-'+account.id,person:'X',account:account.id,time:`2026-12-01T02:${String(i).padStart(2,'0')}:00.000Z`,source:'EC登录样例'}))}
+function prepareMobileLoginExamples(){
+  if(state.mobileLoginSampleVersion===1)return false;
+  for(const sample of mobileExampleLogins()){
+    if(state.accounts.some(a=>a.id===sample.account)&&!state.blocked.some(b=>b.person===sample.person&&b.account===sample.account)&&!state.events.some(e=>e.id===sample.id||e.person===sample.person&&e.account===sample.account))state.events.push(sample);
+  }
+  state.mobileLoginSampleVersion=1;state.revision++;
+  return true;
+}
+function prepareMobileExamples(){
+  if(state.mobileSampleVersion===1)return false;
+  for(const sample of mobileExampleAccounts()){
+    if(!state.accounts.some(a=>a.id===sample.id))state.accounts.push(sample);
+    if(!state.bindings.some(b=>b.person==='X'&&b.account===sample.id)&&!state.blocked.some(b=>b.person==='X'&&b.account===sample.id))state.bindings.push(mobileExampleBinding(sample));
+  }
+  state.mobileSampleVersion=1;state.revision++;
+  return true;
+}
+function initialState(){return {schema:1,revision:1,mobileSampleVersion:1,mobileLoginSampleVersion:1,reporting:reportModel.demoData(),accounts:[{id:'A',code:'CODE_A',company:'示例烘焙公司 A',amount:'8,890',status:'Assigned',coupons:'1',days:'45',frequency:'2'},{id:'B',code:'CODE_B',company:'示例餐饮公司 B',amount:'12,600',status:'Qualified',coupons:'2',days:'12',frequency:'4'},...mobileExampleAccounts()],people:['X','Y','Z'].map(id=>({id,name:id+' 好友',unionid:'ui-'+id,externalId:'wm-'+id,reachable:true,sender:'销售示例'})),events:[...([['X','A'],['Y','A'],['Z','A'],['Z','B']].map(([person,account],i)=>({id:'LOG-'+String(i+1).padStart(4,'0'),person,account,time:`2026-11-20T01:${String(i*10).padStart(2,'0')}:00.000Z`,source:'小程序'}))),...mobileExampleLogins()],bindings:mobileExampleAccounts().map(mobileExampleBinding),blocked:[],config:{phase:'long',objectName:'EC账号登录记录',customerIdIdentity:false,cards:{market:true,manual:true,history:true,sf:true},fields:fieldDefinitions.map(f=>f.key)},tasks:[],audit:[]}}
+
+function prepareDirectory(legacySaved=null){
+  let changed=false;
+  if(!state.directory){
+  const users=[],records=[];
+  for(const lead of state.reporting.leads){
+    const contact=state.reporting.contacts.find(p=>p.unionid&&p.unionid===lead.unionid);
+    const company=state.reporting.companies.find(c=>c.customerIds.includes(lead.customerId));
+    if(!contact||!company)continue;
+    const id='REL-'+lead.id;
+    users.push({id,contactId:'ct-'+contact.id,name:contact.name,phone:contact.phone,oneId:'one-'+contact.id,unionid:contact.unionid,companyId:company.id,customerId:lead.customerId});
+    records.push({id,customerId:lead.customerId,leadId:lead.id,modifiedAt:state.reporting.syncedAt,version:1});
+  }
+  state.directory={users,records};
+  changed=true;
+  }
+  for(const user of state.directory.users)if(!user.companyId){user.companyId=state.reporting.companies.find(c=>c.customerIds.includes(user.customerId))?.id;changed=true;}
+  for(const company of state.reporting.companies)if(demoCompanyCodes[company.id]&&!String(company.code||'').trim()){company.code=demoCompanyCodes[company.id];changed=true;}
+  for(const c of state.reporting.companies)if(demoCompanyCodes[c.id]&&!c.customerStatus){c.customerStatus='Active';changed=true;}
+  if(state.directory.legacyVersion===1){if(changed)state.revision++;return changed;}
+  // Preserve saved task ledgers and user edits; append the original samples only once.
+  for(const company of legacyExamples.companies)if(!state.reporting.companies.some(c=>c.id===company.id)){
+    state.reporting.companies.push({customerStatus:'Active',...company,code:demoCompanyCodes[company.id],customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
+  }
+  for(const lead of legacyExamples.leads)if(!state.reporting.leads.some(l=>l.id===lead.id))state.reporting.leads.push({...lead});
+  for(const contact of legacyExamples.contacts){
+    if(!state.reporting.contacts.some(p=>p.id===contact.id))state.reporting.contacts.push({id:contact.id,name:contact.name,phone:contact.phone,unionid:contact.unionId,companyId:contact.companyId,corpId:'demo-corp'});
+    if(!state.directory.users.some(u=>u.id===contact.relationId))state.directory.users.push({id:contact.relationId,contactId:contact.id,name:contact.name,phone:contact.phone,oneId:contact.oneId,unionid:contact.unionId,companyId:contact.companyId,customerId:contact.customerId,simulateWriteFailure:!!contact.simulateWriteFailure});
+    if(state.directory.records.some(r=>r.id===contact.relationId))continue;
+    let relation={customerId:contact.initialLeadId?contact.customerId:null,leadId:contact.initialLeadId||null,modifiedAt:contact.initialLeadId?'2026-11-11T10:20:00+08:00':null};
+    const saved=legacySaved?.relations?.[contact.relationId];
+    const validLink=saved&&(saved.leadId===null?saved.customerId===null:saved.customerId===contact.customerId&&legacyExamples.leads.some(l=>l.id===saved.leadId&&l.customerId===contact.customerId));
+    if(validLink&&(saved.modifiedAt===null||typeof saved.modifiedAt==='string'&&Number.isFinite(Date.parse(saved.modifiedAt))))relation={customerId:saved.customerId,leadId:saved.leadId,modifiedAt:saved.modifiedAt};
+    state.directory.records.push({id:contact.relationId,...relation,version:1});
+  }
+  state.directory.simulatedFailures=state.directory.simulatedFailures||{};
+  for(const contact of legacyExamples.contacts)if(contact.simulateWriteFailure&&legacySaved?.simulatedFailures?.[contact.id]===true)state.directory.simulatedFailures[contact.id]=true;
+  for(const lead of state.reporting.leads)if(state.directory.records.some(r=>r.leadId===lead.id)||legacyExamples.leads.some(l=>l.id===lead.id))syncLeadPeople(lead.id);
+  state.directory.legacyVersion=1;
+  state.revision++;
+  return true;
+}
+function syncLeadPeople(leadId){
+  const lead=state.reporting.leads.find(l=>l.id===leadId);if(!lead)return;
+  lead.unionids=[...new Set(state.directory.records.filter(r=>r.leadId===leadId).map(r=>state.directory.users.find(u=>u.id===r.id)?.unionid).filter(Boolean))];
+  lead.unionid=lead.unionids[0]||'';
+  lead.unlinked=!lead.unionids.length;
+}
+function prepareLoginBindings(){
+  let changed=false;
+  for(const record of state.directory.records){
+    const user=state.directory.users.find(u=>u.id===record.id);
+    if(record.bindingStatus===undefined){
+      const automatic=record.leadId&&state.events.some(e=>e.account===user?.customerId&&state.people.find(p=>p.id===e.person)?.unionid===user?.unionid);
+      record.bindingStatus=record.leadId?(automatic?'automatic':'manual'):'pending';
+      record.salesUserId=record.bindingStatus==='manual'?demoSalesUser.userId:null;
+      record.salesUserName=record.bindingStatus==='manual'?demoSalesUser.userName:null;
+      record.bindingVersion=1;record.bindingUpdatedAt=record.modifiedAt||null;changed=true;
+    }
+    // Migrate the association identifier once; retain source person identities and prior unbinds.
+    if(record.unionid===undefined){record.unionid=record.bindingStatus==='pending'?'':user?.unionid||'';changed=true;}
+    const normalized=String(record.unionid||'').trim();
+    if(normalized!==record.unionid){record.unionid=normalized;changed=true;}
+    const status=(normalized||reportModel.isBound(record))?(record.bindingStatus==='manual'?'manual':'automatic'):'pending';
+    if(record.bindingStatus!==status){record.bindingStatus=status;record.bindingVersion++;changed=true;}
+    if(status!=='manual'&&(record.salesUserId!==null||record.salesUserName!==null)){
+      record.salesUserId=null;
+      record.salesUserName=null;
+      changed=true;
+    }
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function prepareProfileExamples(){
+  let changed=false;
+  for(const customer of state.people){
+    if(customer.tags===undefined){customer.tags=[];changed=true;}
+    if(customer.email===undefined){customer.email='';changed=true;}
+    if(customer.id==='X'&&customer.profileReferenceVersion!==1){
+      customer.name='学沫卡罗';customer.phone='15000816103';customer.email='';
+      customer.tags=['产品加购偏好_Valrhona-测试',...[264,263,262,261,260,259,258,257,256,255,254].map(n=>'【{'+n+'}-邀请参与{'+(n>=263?'意式冰淇淋套餐':'FSP Getalo促销')+'-上2}】')];
+      customer.profileReferenceVersion=1;changed=true;
+    }
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function prepareAssociationExamples(){
+  if(state.associationSampleVersion===1)return false;
+  // Only replace untouched seed bindings, preserving customer edits and explicit unbinds.
+  const automaticAccounts=mobileExampleAccounts().filter((_,i)=>i%2===1);
+  state.bindings=state.bindings.filter(binding=>!automaticAccounts.some(account=>{
+    const seed=mobileExampleBinding(account);return Object.keys(seed).every(key=>binding[key]===seed[key]);
+  }));
+  for(const id of Object.keys(automaticLoginExamples)){
+    const record=state.directory.records.find(r=>r.id===id),user=state.directory.users.find(u=>u.id===id);
+    if(!record||!user?.unionid||record.version!==1||record.bindingVersion!==1||record.bindingUpdatedAt!==(record.modifiedAt||null)||record.unionid&&record.unionid!==user.unionid)continue;
+    if(!automaticLoginLead(record))continue;
+    record.unionid=user.unionid;record.bindingStatus='automatic';record.salesUserId=null;record.salesUserName=null;record.bindingVersion++;
+  }
+  state.associationSampleVersion=1;state.revision++;
+  return true;
+}
+function automaticLoginLead(record){
+  const user=state.directory.users.find(u=>u.id===record.id);
+  if(!user?.customerId)return null;
+  const matches=state.reporting.leads.filter(lead=>lead.customerId===user.customerId&&String(lead.id||'').trim());
+  const matchedId=String(record.leadId||'').trim()||automaticLoginExamples[record.id];
+  return matchedId?matches.find(lead=>lead.id===matchedId):matches.length===1?matches[0]:null;
+}
+function prepareAutomaticLeadIds(){
+  let changed=false;
+  for(const record of state.directory.records){
+    if(record.bindingStatus!=='automatic'||String(record.leadId||'').trim())continue;
+    const lead=automaticLoginLead(record);
+    if(!lead)continue;
+    record.leadId=lead.id;record.customerId=lead.customerId;
+    record.version++;record.bindingVersion++;changed=true;
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function previousCustomer(record){
+  if(record.lastCustomer)return record.lastCustomer;
+  const known=state.people.find(c=>reportModel.sameCustomer(c,record));
+  const contact=record.unionid&&state.reporting.contacts.find(c=>c.unionid===record.unionid);
+  return {unionid:record.unionid||'',externalId:record.externalUserId||known?.externalId||contact?.externalId||'',corpId:record.corpId||'demo-corp',name:known?.name||contact?.name||record.customerName||''};
+}
+// The demo contact list models a separate follow relationship per customer and adder.
+// Its sample sources and dates are independent of historical message recipients.
+function wecomCustomerLinks(){
+  const customers=new Map();
+  for(const contact of [...state.people,...state.reporting.contacts]){
+    const key=reportModel.bindingIdentity(contact);
+    if(key&&!customers.has(key))customers.set(key,contact);
+  }
+  const historicAdders=new Map();
+  for(const r of state.directory.records){
+    const key=reportModel.bindingIdentity(r.lastCustomer||r);
+    const salesId=r.salesUserId||r.lastBinding?.salesUserId;
+    if(!key||!salesId)continue;
+    if(!historicAdders.has(key))historicAdders.set(key,new Set());
+    historicAdders.get(key).add(salesId);
+  }
+  const rows=[];
+  const sources=['扫描二维码','微信联系人','群聊','扫描企微活码'];
+  for(const [key,c] of customers){
+    const primary=bindingSalesUsers.find(m=>c.sender&&m.userName===c.sender)||demoSalesUser;
+    const adders=new Set([primary.userId]);
+    if(c.unionid==='ui-X')adders.add('wecom-sales-002');
+    if(c.unionid==='union_demo_c101')adders.add('wecom-cs');
+    if(c.id==='E'||c.id==='F')adders.add('wecom-dc');
+    for(const salesId of historicAdders.get(key)||[])adders.add(salesId);
+    for(const salesUserId of adders){
+      const sales=bindingSalesUsers.find(m=>m.userId===salesUserId);
+      if(!sales)continue;
+      const index=rows.length;
+      const lost=c.reachable===false||c.id==='Q';
+      rows.push({key:JSON.stringify([key,salesUserId]),name:c.name,personId:c.id,
+        unionid:c.unionid||'',externalId:c.externalId||'',corpId:c.corpId||'demo-corp',
+        salesUserId,salesUserName:sales.userName,active:sales.active&&!lost,lost,
+        channel:'默认渠道',source:sources[index%sources.length],
+        addedAt:new Date(Date.UTC(2026,11,15,7,25)-index*1476000).toISOString()});
+    }
+  }
+  return rows;
+}
+// Prefer the previous customer in the list. The administrator still selects a contact row.
+function suggestedCustomer(record,user){
+  if(!user?.customerId||reportModel.isBound(record))return null;
+  if(record.lastCustomer)return reportModel.bindingIdentity(record.lastCustomer)?record.lastCustomer:null;
+  if(record.unboundAt||user.sourceUserId)return null;
+  const contact=state.reporting.contacts.find(c=>user.contactId&&(c.id===user.contactId||'ct-'+c.id===user.contactId)&&reportModel.sameCustomer(c,user));
+  if(!contact)return null;
+  return {name:contact.name,unionid:contact.unionid||'',corpId:contact.corpId,externalId:contact.externalId||''};
+}
+function prepareIdentityExamples(){
+  if(state.identityExamplesVersion===1)return false;
+  for(const c of state.people)c.corpId=c.corpId||'demo-corp';
+  for(const [id,name] of [['E','周宁'],['F','赵欣']])if(!state.people.some(c=>c.id===id))state.people.push({id,name,externalId:'wo-demo-'+id,corpId:'demo-corp',unionid:'',reachable:true,tags:[],email:'',sender:'销售示例',contactType:'wecom'});
+  for(const r of state.directory.records){
+    if(r.externalUserId&&!r.corpId)r.corpId='demo-corp';
+    if(r.bindingStatus==='pending'&&r.bindingVersion>1&&r.bindingUpdatedAt){
+      const known=r.lastExternalUserId&&state.people.find(c=>c.externalId===r.lastExternalUserId);
+      const u=state.directory.users.find(u=>u.id===r.id);
+      const original=!r.lastExternalUserId&&u?.unionid&&r.modifiedAt&&r.bindingUpdatedAt!==r.modifiedAt;
+      if(known||original){
+        r.lastCustomer=known?{name:known.name,externalId:known.externalId,unionid:known.unionid,corpId:known.corpId}:{name:u.name,unionid:u.unionid,corpId:'demo-corp'};
+        r.unboundAt=r.bindingUpdatedAt;
+      }
+    }
+  }
+  if(!state.salesCompanyCustomers.some(s=>s.salesUserId==='wecom-sales-002'&&s.companyId==='co-xinuo'))state.salesCompanyCustomers.push({source:'SF演示数据',sfSalesId:'SF-SALES-002',salesUserId:'wecom-sales-002',companyId:'co-xinuo',customerCode:'DEMO_SINODIS',active:true});
+  state.identityExamplesVersion=1;state.revision++;return true;
+}
+function setLoginBinding(record,status,unionid,sales=demoSalesUser,externalUserId='',corpId='demo-corp'){
+  const user=state.directory.users.find(u=>u.id===record.id);
+  const associationId=status==='pending'?'':String(unionid??record.unionid??user?.unionid??'').trim();
+  if(status!=='pending'&&!reportModel.bindingIdentity({unionid:associationId,externalId:externalUserId,corpId}))fail('缺少客户身份信息，请同步企微外部联系人后重试');
+  if(status==='pending'&&reportModel.isBound(record)){
+    record.lastCustomer=previousCustomer(record);
+    record.lastBinding={salesUserId:record.salesUserId,salesUserName:record.salesUserName,remark:record.bindingRemark,boundAt:record.boundAt||record.bindingUpdatedAt||record.modifiedAt};
+  }
+  if(status==='automatic'){
+    const lead=automaticLoginLead(record);
+    if(!lead)return false;
+    if(record.leadId!==lead.id||record.customerId!==lead.customerId){record.leadId=lead.id;record.customerId=lead.customerId;record.version++;}
+  }
+  record.unionid=associationId;
+  record.bindingStatus=status;
+  record.bindingRemark='';
+  record.salesUserId=status==='manual'?sales.userId:null;
+  record.salesUserName=status==='manual'?sales.userName:null;
+  if(record.externalUserId)record.lastExternalUserId=record.externalUserId;
+  record.externalUserId=status==='pending'?null:(externalUserId||(associationId&&state.people.find(p=>p.unionid===associationId)?.externalId)||null);
+  record.corpId=status==='pending'?null:corpId;
+  if(status!=='pending')delete record.lastCustomer;
+  record.bindingVersion++;record.bindingUpdatedAt=new Date().toISOString();
+  if(status==='pending'){record.unboundAt=record.bindingUpdatedAt;record.boundAt=record.lastBinding?.boundAt||null;}
+  else record.boundAt=record.bindingUpdatedAt;
+}
+
+function prepareSalesCompanyCustomers(){
+  if(state.salesCompanyCustomers!==undefined)return false;
+  // Demo SF records are separate from task owner labels and existing EC login records.
+  const scopes={X:['co-xinuo','co-zhiqu','COMPANY_A','COMPANY_D','COMPANY_G','COMPANY_J'],Y:['co-xinuo','COMPANY_A'],Z:['co-zhiqu','COMPANY_A']};
+  state.salesCompanyCustomers=Object.entries(scopes).flatMap(([id,companies])=>companies.map(companyId=>({
+    source:'SF演示数据',sfSalesId:'SF-SALES-001',salesUserId:demoSalesUser.userId,
+    companyId,customerCode:state.reporting.companies.find(c=>c.id===companyId)?.code,
+    externalUserId:state.people.find(p=>p.id===id)?.externalId,active:true
+  })));
+  state.salesCompanyCustomers.push({source:'SF演示数据',sfSalesId:'SF-SALES-002',salesUserId:'wecom-sales-002',companyId:'COMPANY_B',customerCode:'CODE_B',externalUserId:'wm-X',active:true});
+  state.revision++;
+  return true;
+}
+function sessionSales(id){
+  if(!id||id===demoSalesUser.userId)return demoSalesUser;
+  if(id==='wecom-sales-002')return bindingSalesUsers[1];
+  fail('销售身份无效',403);
+}
+function canQueryCompany(company,personId,sales=demoSalesUser){
+  return Boolean(company?.code&&Array.isArray(state.salesCompanyCustomers)&&state.salesCompanyCustomers.some(r=>
+    r.active===true&&r.salesUserId===sales.userId&&r.companyId===company.id&&r.customerCode===company.code));
+}
+function bindingForCustomer(customer,customerId){
+  return state.directory.records.find(r=>reportModel.isBound(r)&&reportModel.sameCustomer(r,customer)&&
+    state.directory.users.find(u=>u.id===r.id)?.customerId===customerId);
+}
+function companyAccountUsers(companyId){
+  const seen=new Set();return state.directory.users.filter(u=>u.companyId===companyId&&u.customerId&&!seen.has(u.customerId)&&seen.add(u.customerId));
+}
+function companyDirectory(b){
+  if(b.actor!=='企微销售')fail('请在企微侧边栏查询公司',403);
+  const customer=person(b.person),sales=sessionSales(b.sessionSalesId);
+  if(b.action==='company-people'){
+    const company=state.reporting.companies.find(c=>c.id===b.companyId);
+    if(!canQueryCompany(company,b.person,sales))fail(companyAccessMessage,403);
+    const viewUsers=new Map(view().directory.users.map(u=>[u.id,u]));
+    const activeIds=new Map(),externalIds=new Map();
+    for(const r of state.directory.records){
+      const u=viewUsers.get(r.id);
+      if(u?.companyId!==company.id||!reportModel.isBound(r))continue;
+      const ids=r.unionid?activeIds:externalIds;
+      if(!ids.has(u.customerId))ids.set(u.customerId,new Set());
+      ids.get(u.customerId).add(r.unionid||r.externalUserId);
+    }
+    const users=companyAccountUsers(company.id).map(user=>{
+      const current=bindingForCustomer(customer,user.customerId);
+      const unionids=[...(activeIds.get(user.customerId)||[])];
+      return {...viewUsers.get(user.id),unionids,externalIds:[...(externalIds.get(user.customerId)||[])],currentBinding:current?{id:current.id,status:current.bindingStatus,unionid:current.unionid}:null};
+    });
+    return {company,users,revision:state.revision};
+  }
+  const keyword=text(b.keyword,120).normalize('NFKC').toLowerCase();
+  const matches=state.reporting.companies.filter(c=>reportModel.hasCompanyCode(c)&&[c.name,c.code,companyAliases[c.id]||''].some(v=>String(v).normalize('NFKC').toLowerCase().includes(keyword)));
+  const companies=matches.filter(c=>canQueryCompany(c,b.person,sales));
+  if(matches.length&&!companies.length)fail(companyAccessMessage,403);
+  return {companies:companies.map(c=>({...c,personCount:companyAccountUsers(c.id).length})),revision:state.revision};
+}
+function createAccountBinding(user,customer,status,sales=demoSalesUser,actor='企微销售',remark=''){
+  if(typeof remark!=='string'||remark.length>200)fail('绑定备注最多填写200个字符');
+  if(!reportModel.bindingIdentity(customer))fail('缺少客户身份信息，请同步企微外部联系人后重试');
+  if(!user?.customerId)fail('请先创建EC账号，再进行关联');
+  if(bindingForCustomer(customer,user.customerId))fail(reportModel.duplicateMessage,409);
+  let record=state.directory.records.find(r=>r.id===user.id);
+  if(!record)fail('账号记录不存在',404);
+  // Reuse the original row only for the same customer. Keep every other customer's history.
+  const previous=state.directory.records.find(r=>r.bindingStatus==='pending'&&r.lastCustomer&&reportModel.sameCustomer(r.lastCustomer,customer)&&state.directory.users.find(u=>u.id===r.id)?.customerId===user.customerId);
+  if(previous)record=previous;
+  if(reportModel.isBound(record)||record.lastCustomer&&!reportModel.sameCustomer(record.lastCustomer,customer)){
+    const id='REL-BIND-'+crypto.randomUUID();
+    state.directory.users.push({...user,id,sourceUserId:user.sourceUserId||user.id});
+    record={id,customerId:user.customerId,leadId:record.leadId||null,unionid:'',externalUserId:null,bindingStatus:'pending',bindingVersion:1,version:1};
+    state.directory.records.push(record);
+  }
+  const lead=automaticLoginLead(record);
+  if(status==='automatic'&&!lead)fail('账号尚未匹配到市场线索',409);
+  setLoginBinding(record,status,customer.unionid||'',sales,customer.externalId||'',customer.corpId||'demo-corp');
+  record.customerName=customer.name;record.customerId=user.customerId;
+  record.bindingActorRole=actor;record.bindingRemark=status==='manual'?remark.trim():'';return record;
+}
+function prepareMeetingRevision(){
+  if(state.meetingRevision===1)return false;
+  state.config.bindingModuleName=state.config.bindingModuleName||'绑定账号';
+  state.accountDataSync={scrm:{source:'SCRM',updatedAt:'2026-12-14 16:00',cadence:'一分钟内'},sf:{source:'Salesforce',updatedAt:'2026-12-14 15:45',cadence:'按既定周期，部分维度15分钟'},bigdata:{source:'大数据平台',updatedAt:'2026-12-13',cadence:'T+1'}};
+  for(const [i,c] of state.reporting.companies.entries())if(!c.region)c.region=['华东','华南','华北'][i%3];
+  const noEc={id:'COMPANY_NO_EC',code:'DEMO_NO_EC',name:'暂无EC账号的公司（示例）',customerIds:[],region:'华东',customerStatus:'Active',companyStatus:'正常',owner:'销售示例',channel:'餐饮'};
+  if(!state.reporting.companies.some(c=>c.id===noEc.id))state.reporting.companies.push(noEc);
+  if(!state.salesCompanyCustomers.some(r=>r.companyId===noEc.id))state.salesCompanyCustomers.push({source:'SF演示数据',sfSalesId:'SF-SALES-001',salesUserId:demoSalesUser.userId,companyId:noEc.id,customerCode:noEc.code,active:true});
+  // Bring legacy EC logins into the same relationship object, without overwriting explicit unbinds.
+  const pairs=new Map([...state.events,...state.bindings].map(e=>[e.person+':'+e.account,e]));
+  for(const e of pairs.values()){
+    const customer=state.people.find(p=>p.id===e.person),account=state.accounts.find(a=>a.id===e.account);
+    if(!customer||!account||state.blocked.some(b=>b.person===e.person&&b.account===e.account)||bindingForCustomer(customer,account.id))continue;
+    if(state.directory.records.some(r=>!r.unionid&&r.bindingVersion>1&&state.directory.users.find(u=>u.id===r.id)?.customerId===account.id&&(r.lastExternalUserId===customer.externalId||state.directory.users.find(u=>u.id===r.id)?.unionid===customer.unionid)))continue;
+    let user=state.directory.users.find(u=>u.customerId===account.id);
+    if(!user){
+      let company=state.reporting.companies.find(c=>c.code===account.code);
+      if(!company){company={id:'CO-'+account.id,code:account.code,name:account.company,customerIds:[account.id],region:'华东',customerStatus:'Active',companyStatus:'正常',owner:'销售示例',channel:'烘焙'};state.reporting.companies.push(company);}
+      const leadId='LEAD-EC-'+account.id;
+      if(!state.reporting.leads.some(l=>l.id===leadId))state.reporting.leads.push({id:leadId,customerId:account.id,unionid:customer.unionid,profileFields:account.leadFields});
+      user={id:'REL-EC-'+account.id,name:customer.name,phone:customer.id==='X'?'15000816103':'138****1002',companyId:company.id,customerId:account.id,unionid:customer.unionid,oneId:'one-'+account.id};
+      state.directory.users.push(user);state.directory.records.push({id:user.id,customerId:account.id,leadId,version:1,bindingVersion:1,bindingStatus:'pending',unionid:''});
+    }
+    const manual=state.bindings.some(b=>b.person===e.person&&b.account===account.id);
+    createAccountBinding(user,customer,manual?'manual':'automatic',demoSalesUser,manual?'企微销售':'EC登录');
+  }
+  state.meetingRevision=1;state.revision++;return true;
+}
+
+function prepareAccountFields(){
+  let changed=false;
+  if(state.fieldConfigVersion!==1){
+    const valid=new Set(fieldDefinitions.map(f=>f.key));
+    state.config.fields=[...new Set([...(state.config.fields||[]).filter(key=>valid.has(key)),'name','phone','customerCategory','customerType','unionid'])];
+    state.fieldConfigVersion=1;changed=true;
+  }
+  // These fixtures represent values already stored on market leads, not editable display settings.
+  for(const a of state.accounts)if(!a.leadFields){
+    a.leadFields={company:a.company,sfstatus:a.status,customerid:a.id,code:a.code,
+      customerCategory:'Bakery & Pastry store',customerType:'Direct',channel:'DS',
+      inactive:a.id==='A'?'是':'否',days:a.days+'天',purchaseChannel:'线上',online:'34.00%',frequency:a.frequency,
+      categories:'4',brands:'4',quantity:'2',amount:'¥'+a.amount,average:a.id==='A'?'¥3,029':'¥3,150',
+      eligible:'是',joined:'2026-09-05',upgrade:'¥100,000',maintain:'¥20,000',points:'0',expiringPoints:'0',
+      coupons:a.coupons+'张',expiringCoupons:'1张'};
+    changed=true;
+  }
+  if(changed)state.revision++;
+  return changed;
+}
+function accountLeadProfiles(users){
+  const profiles=[];
+  for(const person of state.people)for(const account of state.accounts){
+    const lead=person.unionid&&state.reporting.leads.find(l=>l.customerId===account.id&&(l.unionid===person.unionid||l.unionids?.includes(person.unionid)));
+    const contact=state.reporting.contacts.find(c=>reportModel.sameCustomer(c,person));
+    profiles.push({accountKey:account.id,person:person.id,source:'市场线索',fields:{...account.leadFields,
+      name:person.id==='X'?'学沫卡罗':contact?.name||person.name,phone:person.id==='X'?'15000816103':contact?.phone,unionid:person.unionid,...lead?.profileFields}});
+  }
+  for(const user of users){
+    const record=state.directory.records.find(r=>r.id===user.id),company=state.reporting.companies.find(c=>c.id===user.companyId);
+    const lead=state.reporting.leads.find(l=>l.id===record?.leadId);
+    profiles.push({accountKey:'directory:'+user.id,source:'市场线索',fields:{company:company?.name,sfstatus:lead?.status,
+      name:user.name,phone:user.phone,customerid:user.customerId,code:company?.code,unionid:record?.unionid,
+      customerCategory:user.customerCategory,customerType:user.customerType,channel:user.customerChannel,...lead?.profileFields}});
+  }
+  return profiles;
+}
+
+function fail(message,status=400){const e=Error(message);e.status=status;throw e}
+function text(v,max=300){if(typeof v!=='string'||!v.trim()||v.length>max)fail('请填写有效内容');return v.trim()}
+function person(id){return state.people.find(p=>p.id===id)||fail('好友不存在')}
+function account(id){return state.accounts.find(a=>a.id===id)||fail('账号不存在')}
+function pair(b){person(b.person);account(b.account);return b.person+':'+b.account}
+const blocked=(p,a)=>state.blocked.some(x=>x.person===p&&x.account===a);
+const hasLogin=(p,a)=>state.events.some(e=>e.person===p&&e.account===a);
+function latest(a){return state.events.filter(e=>e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)).at(-1)?.person}
+function relations(){const keys=new Set([...state.events,...state.bindings].map(e=>e.person+':'+e.account));return [...keys].map(key=>{const [p,a]=key.split(':'),logs=state.events.filter(e=>e.person===p&&e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)),binding=state.bindings.find(b=>b.person===p&&b.account===a),current=latest(a)===p;return {person:p,account:a,code:account(a).code,company:account(a).company,unionid:person(p).unionid,login:logs.length>0,manual:!!binding,blocked:blocked(p,a),count:logs.length,first:logs[0]?.time||null,last:logs.at(-1)?.time||null,current,binding:binding||null}})}
+function stateForClient(headers){
+  if(headers['x-demo-revision']===String(state.revision))return {revision:state.revision};
+  return view(headers['x-demo-view']==='mobile');
+}
+function view(mobile=false){
+  const userIndex=new Map(state.directory.users.map((user,index)=>[user.id,index]));
+  // Reuse known contact roles for the same EC account. Older samples only store them in task snapshots.
+  const roles=new Map();
+  for(const task of state.reporting.tasks)for(const company of task.ledger?.companies||[]){
+    for(const u of company.users)if(u.role&&u.unionid)for(const accountId of u.customerIds||[]){
+      const key=JSON.stringify([company.id,accountId,u.unionid]);
+      if(!roles.has(key))roles.set(key,u.role);
+    }
+  }
+  const users=state.directory.users.map(user=>{
+    const i=userIndex.get(user.sourceUserId)??userIndex.get(user.id);
+    const role=roles.get(JSON.stringify([user.companyId,user.customerId,user.unionid]))||demoContactRoles[i%demoContactRoles.length];
+    return {role,customerCategory:demoCustomerCategories[i%demoCustomerCategories.length],
+      customerType:demoCustomerTypes[i%demoCustomerTypes.length],
+      customerChannel:demoCustomerChannels[Math.floor(i/3)%demoCustomerChannels.length],...user};
+  });
+  // The phone never displays historical task ledgers, sales pickers or the admin relationship list.
+  if(mobile){
+    const {revision,config,events,bindings,blocked,people,accounts,accountDataSync}=state;
+    return {revision,config,events,bindings,blocked,people,accounts,accountDataSync,fieldDefinitions,
+      bindingSalesUsers,currentSales:demoSalesUser,reporting:{companies:state.reporting.companies},
+      directory:{users,records:state.directory.records},accountProfiles:accountLeadProfiles(users)};
+  }
+  const records=state.directory.records.map(r=>{
+    // Only the predefined automatic login fixtures have a known example time without a write event.
+    const sampleTime=automaticLoginExamples[r.id]&&r.bindingStatus==='automatic'?'2026-11-11T10:20:00+08:00':null;
+    return {...r,suggestedCustomer:suggestedCustomer(r,users[userIndex.get(r.id)]),boundAt:r.boundAt||(reportModel.isBound(r)?r.bindingUpdatedAt||r.modifiedAt||sampleTime:null)};
+  });
+  return {...state,directory:{...state.directory,users,records},currentSales:demoSalesUser,bindingSalesUsers,customerLinks:wecomCustomerLinks(),relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
+    accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
+}
+
+function preview(b){if(!['short','long'].includes(b.mode))fail('请选择短期或长期圈选');const input=text(b.codes,30000);const normalized=input.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>!/^\s*"?(?:customer[ _]?code|code)"?\s*$/i.test(line)).join('\n');const codes=[...new Set(normalized.split(/[\s,，;；]+/).map(s=>s.trim().replace(/^"|"$/g,'')).filter(Boolean))];if(!codes.length)fail('请至少提供一个客户编码');if(codes.length>1000)fail('演示最多支持1000个编码');const exceptions=[],hits=new Map(),mapped=[];for(const code of codes){const matches=state.accounts.filter(a=>a.code===code);if(!matches.length){exceptions.push({code,reason:'未找到编码对应的EC账号'});continue}for(const a of matches){mapped.push({code,account:a.id,company:a.company});const ps=b.mode==='short'?[latest(a.id)].filter(Boolean):[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))];if(!ps.length)exceptions.push({code,account:a.id,reason:'没有可匹配的登录人'});for(const id of ps){const p=person(id);if(blocked(id,a.id)){exceptions.push({code,account:a.id,person:id,reason:'账号关系已停用'});continue}if(!p.reachable){exceptions.push({code,account:a.id,person:id,reason:'企微好友不可触达'});continue}if(!hits.has(id))hits.set(id,{person:id,name:p.name,externalId:p.externalId,sender:p.sender,accounts:[],codes:[]});const hit=hits.get(id);if(!hit.accounts.includes(a.id))hit.accounts.push(a.id);if(!hit.codes.includes(code))hit.codes.push(code)}}}
+ const result={id:crypto.randomUUID(),revision:state.revision,time:new Date().toISOString(),mode:b.mode,codes,mapped,candidates:[...hits.values()],exceptions};snapshots.set(result.id,result);if(snapshots.size>100)snapshots.delete(snapshots.keys().next().value);return result}
+function action(b){const actor=b.actor;
+ if(['search-companies','company-people'].includes(b.action))return companyDirectory(b);
+ if(['bind-login','bind','link-lead'].includes(b.action)&&actor!=='企微销售')fail('请在企微侧边栏或绑定关系的对应记录中操作',403);
+ if(['unbind-login','unbind','unlink-lead'].includes(b.action)&&actor==='企微销售')fail('请在后台解除绑定',403);
+ if(b.action==='profile-tags'){
+  const customer=person(b.person);
+  if(b.revision!==state.revision)fail('客户资料已更新，请重新打开标签编辑',409);
+  if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>128))fail('最多12个标签，每个标签1至128个字');
+  customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
+}else if(['bind-customer','admin-bind','bind-row','rebind-login'].includes(b.action)){
+  if(!['销售主管','IT Admin'].includes(actor))fail('仅销售主管和IT Admin可在后台绑定',403);
+  const r=state.directory.records.find(r=>r.id===b.id),user=state.directory.users.find(u=>u.id===b.id);
+  if(!r||!user?.customerId)fail('账号记录不存在',404);
+  if(reportModel.isBound(r))fail(reportModel.duplicateMessage,409);
+  if(b.bindingVersion!==r.bindingVersion)fail('记录有变更，请刷新后重试',409);
+  if(b.action==='rebind-login'&&!r.unboundAt)fail('该记录尚未解绑');
+  const links=wecomCustomerLinks();
+  let selected;
+  if(b.action==='bind-customer'){
+    selected=links.find(c=>c.key===b.contactKey);
+  }else{
+    const previous=b.action==='admin-bind'?person(b.person):suggestedCustomer(r,user);
+    selected=links.find(c=>reportModel.sameCustomer(c,previous)&&c.salesUserId===b.salesUserId);
+  }
+  if(!selected||!selected.active)fail('客户与添加人的关系不可用，请重新选择企微客户。',409);
+  const sales=bindingSalesUsers.find(m=>m.userId===selected.salesUserId&&m.active);
+  if(!sales)fail('添加人未激活，请重新选择企微客户。',409);
+  const saved=createAccountBinding(user,selected,'manual',sales,actor);
+  commit(r.unboundAt?'重新绑定':'后台人工绑定',saved.id,'企微客户 '+selected.name+'，添加人 '+sales.userName,actor);
+}else if(b.action==='bind-login'||b.action==='unbind-login'){
+  const record=state.directory.records.find(r=>r.id===b.id);
+  if(!record)fail('绑定关系记录不存在',404);
+  const checkVersion=()=>{if(b.bindingVersion!==record.bindingVersion)fail('绑定状态已更新，请刷新后重试',409);};
+  if(b.action==='bind-login'){
+    const binding=b.binding,customer=person(b.person),sales=sessionSales(b.sessionSalesId);
+    const user=state.directory.users.find(u=>u.id===b.id),company=state.reporting.companies.find(c=>c.id===user?.companyId);
+    if(!canQueryCompany(company,b.person,sales))fail(companyAccessMessage,403);
+    if(!binding||Object.keys(binding).length!==4||binding.bindingStatus!=='manual'||binding.salesUserId!==sales.userId||binding.salesUserName!==sales.userName||binding.unionid!==customer.unionid)fail('请使用当前企微客户及销售身份关联');
+    if(bindingForCustomer(customer,user.customerId))fail(reportModel.duplicateMessage,409);
+    checkVersion();
+    const saved=createAccountBinding(user,customer,'manual',sales,actor,b.remark);
+    commit('关联尊享购绑定关系',saved.id,'新增客户与账号的人工关联',actor);
+    return view();
+  }else{
+    if(!['后台管理员','销售主管','IT Admin'].includes(actor))fail('仅后台管理员可解除绑定',403);
+    if(record.bindingStatus==='automatic')fail('自动关联记录不能人工解绑',409);
+    checkVersion();if(!reportModel.isBound(record))return view();
+    setLoginBinding(record,'pending');
+  }
+  commit('解绑尊享购绑定关系',record.id,'更新当前企微客户与EC账号的关联',actor);
+}else if(b.action==='link-lead'||b.action==='unlink-lead'){
+  const user=state.directory.users.find(u=>u.id===b.id),record=state.directory.records.find(r=>r.id===b.id);
+  if(!user||!record)fail('对应关系不存在',404);
+  if(b.version!==record.version)fail('对应关系已更新，请刷新后重试',409);
+  if(b.action==='link-lead'){
+    if(!canQueryCompany(state.reporting.companies.find(c=>c.id===user.companyId),b.person))fail(companyAccessMessage,403);
+    if(record.leadId)return view();
+    if(!user.customerId)fail('该人员缺少 Customer ID，请先补充资料');
+    const matches=state.reporting.leads.filter(l=>l.customerId===user.customerId);
+    if(matches.length!==1)fail(matches.length?'匹配到多条线索，请先核对 Customer ID':'未找到对应线索，请等待同步后重试');
+    const lead=matches[0];
+    if(user.simulateWriteFailure&&!state.directory.simulatedFailures[user.contactId]){
+      state.directory.simulatedFailures[user.contactId]=true;
+      commit('演示关联失败',user.id,'首次保存失败；对应关系未改变，可再次确认重试',actor);
+      fail('本次演示保存失败，关系尚未更新，请再次确认重试',503);
+    }
+    record.customerId=user.customerId;record.leadId=lead.id;
+    syncLeadPeople(lead.id);
+  }else{
+    if(record.bindingStatus==='automatic')fail('自动关联记录不能解绑',409);
+    if(!record.leadId)return view();
+    const leadId=record.leadId;
+    record.customerId=null;record.leadId=null;
+    syncLeadPeople(leadId);
+  }
+  record.modifiedAt=new Date().toISOString();record.version++;
+  setLoginBinding(record,b.action==='link-lead'?'manual':'pending');
+  commit(b.action==='link-lead'?'关联市场线索':'解绑对应关系',user.id,'仅更新当前线索关联；保留登录记录与已保存的群发流水',actor);
+}else if(b.action==='bind'){pair(b);if(!canQueryCompany(state.reporting.companies.find(c=>c.code===account(b.account).code),b.person))fail(companyAccessMessage,403);const reason=text(b.reason);if(state.bindings.some(x=>x.person===b.person&&x.account===b.account))return view();if(blocked(b.person,b.account))fail('关系已停用，请先恢复关系');state.bindings.push({id:crypto.randomUUID(),person:b.person,account:b.account,reason,time:new Date().toISOString(),actor:actor==='企微销售'?'企微销售':'后台管理员'});commit('新增人工绑定',`${b.person} ↔ ${b.account}`,reason,actor)}
+ else if(b.action==='unbind'){pair(b);const existing=state.bindings.find(x=>x.person===b.person&&x.account===b.account);if(!existing)return view();const reason=text(b.reason);state.bindings=state.bindings.filter(x=>x!==existing);commit('解除人工绑定',`${b.person} ↔ ${b.account}`,reason+(hasLogin(b.person,b.account)?'；历史登录关系保留':''),actor)}
+ else if(b.action==='block'||b.action==='restore'){pair(b);const reason=text(b.reason);if(!hasLogin(b.person,b.account)&&!state.bindings.some(x=>x.person===b.person&&x.account===b.account))fail('没有可操作的关系');state.blocked=state.blocked.filter(x=>!(x.person===b.person&&x.account===b.account));if(b.action==='block')state.blocked.push({person:b.person,account:b.account,reason,time:new Date().toISOString()});commit(b.action==='block'?'停用账号关系':'恢复账号关系',`${b.person} ↔ ${b.account}`,reason,actor)}
+ else if(b.action==='login'){pair(b);const eventId=b.eventId?text(b.eventId,80):crypto.randomUUID();const existing=state.events.find(e=>e.id===eventId);if(existing){if(existing.person!==b.person||existing.account!==b.account)fail('事件ID已被其他登录记录使用',409);return view()}state.events.push({id:eventId,person:b.person,account:b.account,time:new Date().toISOString(),source:'模拟小程序登录'});const customer=person(b.person),user=state.directory.users.find(u=>u.customerId===b.account);if(user&&!bindingForCustomer(customer,b.account))createAccountBinding(user,customer,'automatic',demoSalesUser,'EC登录');commit('模拟登录',`${b.person} 登录 ${b.account}`,'不删除历史登录关系',actor)}
+ else if(b.action==='field-config'){
+  if(actor==='企微销售')fail('仅后台管理员可修改字段设置',403);
+  if(b.revision!==state.revision)fail('数据已更新，请点击「取消修改」载入最新设置后重试',409);
+  const valid=new Set(fieldDefinitions.map(f=>f.key));
+  if(!Array.isArray(b.fields)||b.fields.some(key=>typeof key!=='string'||!valid.has(key)))fail('只能选择市场线索中已有的字段，不支持新增自定义字段');
+  state.config.fields=[...new Set(b.fields)];commit('保存账号资料字段设置','企微侧边栏',`显示${state.config.fields.length}个市场线索字段`,actor);
+ }
+ else if(b.action==='config'){if(b.revision!==state.revision)fail('配置已发生变化，请刷新后重新保存',409);const c=b.config;if(!c||!['short','long'].includes(c.phase)||!c.cards||!Array.isArray(c.fields))fail('配置格式无效');const name=text(c.objectName,30);if(c.customerIdIdentity!==false)fail('CustomerID不能参与自然人身份归并');const valid=new Set(fieldDefinitions.map(f=>f.key));if(c.fields.some(k=>!valid.has(k)))fail('只能选择市场线索中已有的字段');for(const key of ['market','manual','history','sf'])if(typeof c.cards[key]!=='boolean')fail('卡片开关无效');state.config={phase:c.phase,objectName:name,customerIdIdentity:false,cards:{market:c.cards.market,manual:c.cards.manual,history:c.cards.history,sf:c.cards.sf},fields:[...new Set(c.fields)]};commit('保存360展示配置',name,`阶段：${c.phase==='short'?'短期':'长期'}；启用${c.fields.length}个字段`,actor)}
+ else if(b.action==='reachability'){const p=person(b.person);if(typeof b.reachable!=='boolean')fail('好友状态无效');p.reachable=b.reachable;commit('修改演示好友状态',p.name,b.reachable?'企微关系有效':'企微好友不可触达',actor)}
+ else if(b.action==='task'){const existing=state.tasks.find(t=>t.snapshotId===b.snapshotId);if(existing)return {...view(),createdTask:existing};const snap=snapshots.get(b.snapshotId);if(!snap)fail('预览已失效，请重新生成',409);if(snap.revision!==state.revision)fail('关系或配置已更新，请重新生成名单',409);if(!Array.isArray(b.people)||!b.people.length)fail('请至少选择一位好友');const targets=[...new Set(b.people)];if(targets.some(id=>!snap.candidates.some(p=>p.person===id)))fail('名单包含预览之外的好友');const task={id:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase(),snapshotId:snap.id,name:text(b.name,80),message:text(b.message,1000),mode:snap.mode,time:new Date().toISOString(),targets:snap.candidates.filter(p=>targets.includes(p.person)).map(p=>reportModel.snapshotTarget(p,state)),reportVersion:1,snapshotAt:new Date().toISOString(),status:'模拟完成',codes:snap.codes};state.tasks.unshift(task);commit('创建演示群发任务',task.id,`${targets.length}位好友，仅模拟，不发送消息`,actor);return {...view(),createdTask:task}}
+ else if(b.action==='reset'){const oldRevision=state.revision;state=initialState();prepareDirectory();prepareSalesCompanyCustomers();prepareLoginBindings();prepareProfileExamples();prepareAssociationExamples();prepareAutomaticLeadIds();prepareAccountFields();prepareMeetingRevision();prepareIdentityExamples();reportModel.prepareMeetingReports(state.reporting);state.revision=oldRevision;snapshots.clear();commit('重置演示数据','全局','恢复两版全部公司、人员、关联状态及失败重试示例',actor)}else fail('不支持的操作');return view()}
+
+  // GitHub projects share one origin's small localStorage quota; keep this demo in its own database.
+  function storedState(mode,value){
+    return new Promise((resolve,reject)=>{
+      const error=()=>{const e=Error('浏览器未能读取或保存演示数据，请允许此网站存储后重试');e.status=503;reject(e);};
+      let open;
+      try{open=indexedDB.open('sinodis.integrated-demo',1);}catch{return error();}
+      open.onupgradeneeded=()=>open.result.createObjectStore('state');
+      open.onerror=error;open.onblocked=error;
+      open.onsuccess=()=>{
+        const db=open.result;
+        let tx,request;
+        try{tx=db.transaction('state',mode);const store=tx.objectStore('state');request=mode==='readonly'?store.get(storageKey):store.put(value,storageKey);}
+        catch{db.close();return error();}
+        tx.oncomplete=()=>{db.close();resolve(request.result);};
+        tx.onabort=()=>{db.close();error();};
+        tx.onerror=()=>{}; // The abort handler reports failed writes; never acknowledge an uncommitted action.
+      };
+    });
+  }
+  async function loadState(){
+    const stored=await storedState('readonly');
+    let saved;
+    if(!stored){
+      try{saved=localStorage.getItem(storageKey);}catch{fail('浏览器无法读取演示数据，请允许网站存储后重试',503);}
+    }
+    try{state=stored||(saved?JSON.parse(saved):initialState());}catch{fail('已保存的演示数据无法读取，请联系维护人员恢复，原记录已保留',503);}
+    if(!state||state.schema!==1||!state.reporting||!state.config)fail('演示数据版本不兼容，请联系维护人员恢复，原记录已保留',503);
+    let legacySaved=null;
+    if(!state.directory?.legacyVersion){
+      try{legacySaved=JSON.parse(localStorage.getItem('xinuo.sales-relation-demo.v1'));}catch{/* Invalid old data falls back to the original samples. */}
+    }
+    const mobileChanged=prepareMobileExamples();
+    const mobileLoginsChanged=prepareMobileLoginExamples();
+    const directoryChanged=prepareDirectory(legacySaved);
+    const salesRelationsChanged=prepareSalesCompanyCustomers();
+    const reportingChanged=reportModel.prepareCompanyDetails(state.reporting);
+    const profileChanged=prepareProfileExamples();
+    const loginBindingsChanged=prepareLoginBindings();
+    const associationChanged=prepareAssociationExamples();
+    const automaticLeadsChanged=prepareAutomaticLeadIds();
+    const accountFieldsChanged=prepareAccountFields();
+    const meetingChanged=prepareMeetingRevision();
+    const identityChanged=prepareIdentityExamples();
+    const meetingReportsChanged=reportModel.prepareMeetingReports(state.reporting);
+    if(reportingChanged||meetingReportsChanged)state.revision++;
+    dirty=identityChanged||meetingChanged||meetingReportsChanged||salesRelationsChanged||accountFieldsChanged||automaticLeadsChanged||loginBindingsChanged||associationChanged||profileChanged||reportingChanged||directoryChanged||mobileChanged||mobileLoginsChanged||!stored;
+  }
+  function commit(action,target,reason,actor='后台管理员'){
+    state.revision++;
+    state.audit.unshift({id:crypto.randomUUID(),time:new Date().toISOString(),actor:actor==='企微销售'?'企微销售':'后台管理员',action,target,reason:reason||''});
+    dirty=true;
+  }
+  function response(value,status=200){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8'}});}
+  async function request(path,options){
+    dirty=false;
+    let result,status=200;
+    try{
+      await loadState();
+      const method=(options.method||'GET').toUpperCase();
+      if(path==='/api/state'&&method==='GET')result=stateForClient(Object.fromEntries(new Headers(options.headers)));
+      else{
+      if(method!=='POST'||!['/api/actions','/api/preview'].includes(path))fail('不支持的请求',405);
+      if(!new Headers(options.headers).get('content-type')?.startsWith('application/json'))fail('仅支持JSON请求',415);
+      if(typeof options.body!=='string')fail('请求格式无效');
+      if(new TextEncoder().encode(options.body).length>65536)fail('请求过大',413);
+      let body;try{body=JSON.parse(options.body);}catch{fail('请求格式无效');}
+      if(!body||typeof body!=='object'||Array.isArray(body))fail('请求格式无效');
+      result=path==='/api/preview'?preview(body):action(body);
+      }
+    }catch(error){result={error:error.status?error.message:'演示数据暂时不可用，请刷新后重试'};status=error.status||500;}
+    if(dirty){
+      try{await storedState('readwrite',state);}
+      catch(error){return response({error:error.message},error.status||503);}
+    }
+    return response(result,status);
+  }
+  const nativeFetch=window.fetch.bind(window);
+  window.fetch=function(input,options={}){
+    const url=new URL(typeof input==='string'?input:input.url,location.href);
+    if(url.origin!==location.origin||!['/api/state','/api/actions','/api/preview'].includes(url.pathname))return nativeFetch(input,options);
+    // Serialize changes across frames and tabs before reading the latest stored version.
+    if(navigator.locks)return navigator.locks.request(storageKey,()=>request(url.pathname,options));
+    return Promise.resolve(response({error:'请使用新版 Chrome、Edge 或 Safari 打开演示。'},503));
+  };
+})();
+
+</script>
+<script>/* Connect the phone prototype to the local demo service. */
+let serverState=null,mobilePending=false,connectionWarning=false;
+const originalRender=render,originalMarket=marketFor,originalManual=manualFor,originalRows=fieldRows,originalGroup=group;
+const qPerson=new URLSearchParams(location.search).get('person');if(persons.includes(qPerson))selected=qPerson;
+let syncing;
+function refreshState(){
+  if(mobilePending)return;
+  if(syncing)return syncing;
+  syncing=(async()=>{
+    try{
+      const headers={'X-Demo-View':'mobile'};
+      if(serverState)headers['X-Demo-Revision']=String(serverState.revision);
+      const r=await fetch('/api/state',{cache:'no-store',headers});
+      if(!r.ok)throw Error('连接失败');
+      const data=await r.json();
+      if(!serverState||data.revision>serverState.revision)adopt(data);
+      connectionWarning=false;
+    }catch{
+      if(!connectionWarning){toast('暂时无法加载客户资料，请稍后重试。');connectionWarning=true;}
+    }finally{syncing=null;}
+  })();
+  return syncing;
+}
+function adopt(data){serverState=data;phase=data.config.phase;events=data.events.slice().sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));bindings=data.bindings;accounts.splice(0,accounts.length,...data.accounts.map(a=>a.id));for(const a of data.accounts)info[a.id]={...info[a.id],...a};if(route==='detail'&&!associatedEntries().some(entry=>entry.key===detailAccount))route='home';render();}
+async function mobileAction(body){if(mobilePending)return null;mobilePending=true;try{const r=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,actor:'企微销售'})});const data=await r.json();if(!r.ok)throw Error(data.error);adopt(data);return data}catch(e){toast(e.message);return null}finally{mobilePending=false}}
+marketFor=p=>originalMarket(p).filter(a=>!serverState?.blocked.some(b=>b.person===p&&b.account===a));
+manualFor=p=>originalManual(p).filter(a=>!serverState?.blocked.some(b=>b.person===p&&b.account===a));
+audienceFor=list=>persons.map(p=>({person:p,hits:list.filter(a=>(phase==='short'?latest(a)===p:hasLogin(p,a))&&!serverState?.blocked.some(b=>b.person===p&&b.account===a))})).filter(r=>r.hits.length&&serverState?.people.find(p=>p.id===r.person)?.reachable!==false);
+function hiddenField(label){if(!serverState)return false;const f=serverState.fieldDefinitions.find(f=>f.label===label);return f&&!serverState.config.fields.includes(f.key)}
+fieldRows=rows=>originalRows(rows.filter(([label])=>!hiddenField(label)));
+group=(title,rows)=>title==='SF Leads'&&serverState&&!serverState.config.cards.sf?'':rows.some(([label])=>!hiddenField(label))?originalGroup(title,rows):'';
+eventTime=i=>events[i]?.time?new Date(events[i].time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'';
+render=function(){originalRender();if(!serverState)return;const cfg=serverState.config;if(!cfg.cards.market)document.getElementById('market-card')?.remove();const p=serverState.people.find(p=>p.id===selected);if(!p.reachable){document.getElementById('screen').innerHTML='<div class="detail-hero"><h1>'+esc(p.name)+'</h1></div><div class="empty">该好友当前不可触达，无法获取客户资料。</div>';document.getElementById('bottom').innerHTML='<span class="note">请核实企微好友关系后重试。</span>'}};
+saveBinding=async function(){const reason=document.getElementById('binding-reason').value.trim();if(!bindingSelection||!reason){document.getElementById('binding-msg').textContent=!bindingSelection?'请先选择账号。':'请填写关联原因。';return}const button=document.getElementById('binding-save');button.disabled=true;const ok=await mobileAction({action:'bind',person:selected,account:bindingSelection,reason});if(ok){closeSheet();route='home';render();toast('关联已保存。');}else{document.getElementById('binding-msg').textContent=document.getElementById('toast').textContent;button.disabled=false}};
+simulateLogin=async function(){const p=document.getElementById('login-person').value,a=document.getElementById('login-account').value;const ok=await mobileAction({action:'login',person:p,account:a,eventId:crypto.randomUUID()});if(ok&&document.getElementById('login-result'))document.getElementById('login-result').textContent=`已记录 ${p} 登录 ${a}。A 最后登录人：${latest('A')}，B 最后登录人：${latest('B')}。`};
+setPhase=async function(v){if(!serverState)return;const ok=await mobileAction({action:'config',revision:serverState.revision,config:{...serverState.config,phase:v}});if(ok){collapsedCards.clear();route='home';render();if(document.getElementById('phase-short')){document.getElementById('phase-short').setAttribute('aria-pressed',v==='short');document.getElementById('phase-long').setAttribute('aria-pressed',v==='long');document.getElementById('phase-help').textContent=v==='long'?'历史登录账号持续可见，人工关联单独标识。':'市场线索只显示当前匹配账号，登录账号只显示CustomerID。';renderAudience()}}};
+resetDemo=async function(){const ok=await mobileAction({action:'reset'});if(ok){collapsedCards.clear();selected='X';route='home';chosenAccounts=['A'];render();openDemo();toast('已恢复初始演示数据。')}};
+// Wait until mobile-directory has installed the real profile view, even with warm cached data.
+function startPhone(){
+  refreshState();
+  setInterval(()=>{if(!document.hidden&&!window.frameElement?.parentElement?.hidden)refreshState();},1500);
+  window.addEventListener('focus',refreshState);
+}
+document.addEventListener('DOMContentLoaded',startPhone,{once:true});
+
+</script>
+<script>/* Company lookup and customer 360 share the service's live lead associations. */
+const previousMobileRender=render;
+const sessionSalesId=new URLSearchParams(location.search).get('sales')==='wecom-sales-002'?'wecom-sales-002':'wecom-sales-001';
+let companyQuery='',companyId=null,companySearched=false;
+let directoryResultKey='',directoryResult=null;
+let profileExpanded=false,tagsExpanded=false,tagEditRevision=null;
+const companySampleNames={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
+const directoryRecord=id=>serverState?.directory.records.find(r=>r.id===id);
+const directoryCompany=user=>serverState.reporting.companies.find(c=>c.id===user.companyId);
+const directoryFields=rows=>rows.map(([label,value])=>`<div class="field"><span>${esc(label)}</span><strong>${esc(value??'—')}</strong></div>`).join('');
+const customerFields=user=>[
+  ['客户类别',user.customerCategory],
+  ['客户类型',user.customerType],
+  ['客户渠道',user.customerChannel]
+];
+const associationLabel=status=>status==='automatic'?'已关联（自动关联）':'已关联（人工绑定）';
+const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
+const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
+function portraitMarkup(){
+  const name=personLabel(selected),phone=selected==='X'?'15000816103':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
+  const leadSummary=customer?.leadSummary||{};
+  const fields=[['姓名',leadSummary.name],['手机号',leadSummary.phone],['公司',leadSummary.company],['SF Customer Code',leadSummary.customerCode],['客户状态',leadSummary.customerStatus],['客户渠道',leadSummary.channel],['销售人名称',leadSummary.salesName],['销售人ID',leadSummary.salesId],['邮箱',leadSummary.email]];
+  return `<section class="portrait-card current-portrait"><header class="portrait-identity"><div class="portrait-avatar">${selected==='X'?'<img src="./customer-avatar.png" alt="学沫卡罗头像">':silhouette}</div><div><h1>${esc(name)} <span class="wechat-label">@${customer?.contactType==='wecom'?'企业微信':'微信'}</span></h1><p class="portrait-remark">${esc(name)}</p></div></header><div class="portrait-contact"><div class="portrait-summary-heading"><h2>概要信息</h2><button data-zq-button="text" class="link portrait-more" id="profile-more" aria-expanded="${profileExpanded}" onclick="profileExpanded=!profileExpanded;render()">${profileExpanded?'收起资料':'查看更多'}</button></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div>${fields.map(([label,value])=>`<div><dt>${esc(label)} <span class="lead-source-label">市场线索</span></dt><dd>${esc(value||'—')}</dd></div>`).join('')}${profileExpanded?`<div><dt>企微客户ID</dt><dd>${esc(customer?.externalId||'—')}</dd></div><div><dt>unionid</dt><dd>${esc(customer?.unionid||'—')}</dd></div>`:''}</dl></div><section class="portrait-tags"><div class="portrait-tags-heading"><h2>致趣标签</h2><button data-zq-button="text" class="link" id="profile-tags-edit" onclick="editProfileTags()">编辑</button>${tags.length>3?`<button data-zq-button="text" class="link" id="profile-tags-expand" aria-expanded="${tagsExpanded}" onclick="tagsExpanded=!tagsExpanded;render()">${tagsExpanded?'收起':'展开'}</button>`:''}</div><div class="portrait-tag-list ${tagsExpanded?'expanded':''}">${(tagsExpanded?tags:tags.slice(0,3)).map(tag=>`<span>${esc(tag)}</span>`).join('')||'<span class="no-tags">暂无标签</span>'}</div></section><div class="portrait-members"><span>添加成员</span>${selected==='X'?'<img class="portrait-member-avatars" src="./customer-members.png" alt="学沫卡罗的添加成员">':'<span class="portrait-member">'+esc(customer?.sender||'—')+'</span>'}</div></section>`;
+}
+function editProfileTags(){
+  const customer=serverState?.people.find(p=>p.id===selected);if(!customer)return;
+  tagEditRevision=serverState.revision;
+  openSheet('编辑致趣标签',`<form onsubmit="event.preventDefault();saveProfileTags()"><label for="profile-tags-input">客户标签</label><textarea id="profile-tags-input" placeholder="每行一个标签">${esc(customer.tags.join('\n'))}</textarea><p>每行一个标签，最多12个，每个最多128个字。</p><p id="profile-tags-error" role="alert"></p><button class="primary wide" id="profile-tags-save" data-zq-button="primary">保存标签</button></form>`);
+}
+async function saveProfileTags(){
+  const button=document.getElementById('profile-tags-save');button.disabled=true;
+  const tags=document.getElementById('profile-tags-input').value.split(/\n|,|，/).map(tag=>tag.trim()).filter(Boolean);
+  if(await mobileAction({action:'profile-tags',person:selected,revision:tagEditRevision,tags})){closeSheet();toast('标签已保存。');}
+  else{document.getElementById('profile-tags-error').textContent=document.getElementById('toast').textContent;button.disabled=false;}
+}
+function associatedEntries(){
+  if(!serverState)return [];
+  const customer=serverState.people.find(p=>p.id===selected),seen=new Set();
+  return serverState.directory.records.filter(r=>ReportModel.isBound(r)&&ReportModel.sameCustomer(r,customer))
+    .sort((a,b)=>(b.bindingUpdatedAt||'').localeCompare(a.bindingUpdatedAt||''))
+    .flatMap(record=>{
+      const user=serverState.directory.users.find(u=>u.id===record.id);
+      if(!user?.customerId||seen.has(user.customerId))return [];
+      seen.add(user.customerId);const company=directoryCompany(user),account=serverState.accounts.find(a=>a.id===user.customerId);
+      return [{key:'directory:'+user.id,profileKey:account?account.id:'directory:'+user.id,customerId:user.customerId,company:company?.name,companyCode:company?.code,bindingStatus:record.bindingStatus,boundAt:record.bindingUpdatedAt||''}];
+    });
+}
+function linkedEntryMarkup(entry){
+  const title=entry.personName?(entry.customerId?'EC账号 '+entry.customerId:entry.personName):'EC登录账号 '+entry.customerId;
+  const fields=[['CustomerID',entry.customerId||'—'],['公司名称',entry.company||'—']];
+  if(entry.personName&&entry.customerId)fields.unshift(['姓名',entry.personName]);
+  return `<article class="linked-entry" data-linked-account="${esc(entry.key)}"><div class="directory-heading"><strong>${esc(title)}</strong><span class="tag ${entry.bindingStatus}">${bindingLabels[entry.bindingStatus]}</span></div><div class="linked-codes">${directoryFields(fields)}</div><div class="directory-actions"><button data-zq-button="text" class="link" data-account-detail="${esc(entry.key)}">查看资料</button></div></article>`;
+}
+function linkedLeadsMarkup(){
+  const entries=associatedEntries();
+  return `<section class="associated-card" id="linked-section"><header class="associated-heading"><h2>${esc(serverState?.config.bindingModuleName||'绑定账号')} <span>${entries.length}</span></h2><button data-zq-button="text" class="link" id="associate-open" onclick="openCompanyBindings()">绑定关系</button></header><div id="linked-list" aria-live="polite"><div class="linked-entries">${entries.map(linkedEntryMarkup).join('')||'<p class="empty">暂无绑定账号</p>'}</div></div></section>`;
+}
+renderHome=function(){return portraitMarkup()+linkedLeadsMarkup();};
+renderDetail=function(){
+  const entry=associatedEntries().find(item=>item.key===detailAccount);
+  if(!entry)return '<p class="empty">暂无该账号的资料</p>';
+  const profile=serverState.accountProfiles.find(p=>p.accountKey===(entry.profileKey||entry.key)&&(!p.person||p.person===selected));
+  const enabled=new Set(serverState.config.fields),groups=new Map();
+  for(const field of serverState.fieldDefinitions){
+    if(!enabled.has(field.key))continue;
+    if(!groups.has(field.group))groups.set(field.group,[]);
+    groups.get(field.group).push(field);
+  }
+  const freshness=serverState.accountDataSync||{};
+  const syncText=title=>{
+    const sources=title==='公司与客户'?[freshness.scrm,freshness.sf]:title==='购买与订单'?[freshness.bigdata]:[freshness.scrm];
+    return sources.filter(Boolean).map(s=>`<span class="freshness-line"><span class="freshness-mark" aria-hidden="true">!</span><span>${esc(s.source)} · 数据截至 ${esc(s.updatedAt)} · ${esc(s.cadence)}</span></span>`).join('');
+  };
+  return [...groups].map(([title,fields])=>`<section class="detail-group"><h2>${esc(title)}</h2><p class="profile-freshness">${syncText(title)}</p>${fields.map(f=>`<div class="field" data-profile-field="${esc(f.key)}"><span>${esc(f.label)}</span><strong>${esc(profile?.fields[f.key]??'—')}</strong></div>`).join('')}</section>`).join('')||'<p class="empty">暂无可展示的账号资料</p>';
+};
+function bindingModuleMarkup(){
+  if(companyId)return '<div id="company-results" aria-live="polite"></div>';
+  return `<form id="company-form" class="company-search binding-search" onsubmit="event.preventDefault();searchDirectory()"><label for="company-input">所属公司名称 / Customer Code</label><div class="search-row"><input id="company-input" type="search" autocomplete="off" placeholder="所属公司名称或编码" value="${esc(companyQuery)}" oninput="updateCompanyQuery(this.value)"><button id="company-submit" class="primary" data-zq-button="primary" ${companyQuery.trim()?'':'disabled'}>查询</button></div></form><div id="company-results" aria-live="polite"></div>`;
+}
+function openCompanyBindings(){companyQuery='';companySearched=false;openCompanyPeople(null)}
+function openCompanyPeople(id){directoryResultKey='';companyId=id;go('company')}
+function updateCompanyQuery(value){
+  companyQuery=value;companySearched=false;directoryResultKey='';
+  document.getElementById('company-submit').disabled=!value.trim();
+  document.getElementById('company-results').replaceChildren();
+}
+function directoryQueryKey(){return JSON.stringify([selected,companyId,companyQuery,serverState?.revision]);}
+async function loadDirectoryResults(key){
+  directoryResultKey=key;directoryResult=null;
+  try{
+    const body={actor:'企微销售',person:selected,sessionSalesId,...(companyId?{action:'company-people',companyId}:{action:'search-companies',keyword:companyQuery})};
+    const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'查询失败，请重试。');
+    if(directoryResultKey===key&&directoryQueryKey()===key)directoryResult=result;
+  }catch(error){if(directoryResultKey===key&&directoryQueryKey()===key)directoryResult={error:error.message};}
+  if(route==='company'&&directoryResultKey===key&&directoryQueryKey()===key)renderCompanyResults();
+}
+function renderCompanyResults(){
+  const el=document.getElementById('company-results');if(!el)return;
+  if(!serverState){el.innerHTML='<p class="empty">资料尚未加载，请稍后重试。</p>';return;}
+  if(!companyId&&!companySearched)return;
+  const key=directoryQueryKey();
+  if(directoryResultKey!==key)loadDirectoryResults(key);
+  if(!directoryResult){el.innerHTML='<p class="empty" role="status">正在查询…</p>';return;}
+  if(directoryResult.error){el.innerHTML=`<p class="empty" role="alert">${esc(directoryResult.error)}</p>`;return;}
+  if(!companyId){
+    el.innerHTML=directoryResult.companies.map(c=>`<button class="company-choice" data-company="${esc(c.id)}"><span><strong>${esc(companySampleNames[c.id]||c.name)}</strong>${companySampleNames[c.id]?`<small>${esc(c.name)}</small>`:''}<small>${c.personCount?c.personCount+' 个EC账号':'暂无EC账号'}</small></span><span>查看账号 ›</span></button>`).join('')||'<p class="empty">未找到匹配公司，请核对所属公司名称或 Customer Code。</p>';
+    return;
+  }
+  const {company,users}=directoryResult;
+  const customer=serverState.people.find(p=>p.id===selected);
+  const description=customer?.unionid?'同一客户与同一 EC 账号只可关联一次。':ReportModel.bindingIdentity(customer)?'当前客户为企微联系人，使用本企业的外部联系人 ID 识别。相同客户与账号只能关联一次。':'缺少客户身份信息，请同步企微外部联系人后重试。';
+  const summary=`<aside class="directory-help"><strong>当前客户　${esc(customer.name)}</strong><p>${description}</p></aside>`;
+  const cards=users.map(user=>{
+    const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code],['UnionID',user.unionids?.join('、')||'—']];
+    if(user.externalIds?.length)fields.push(['企微外部联系人 ID',user.externalIds.join('、')]);
+    const status=user.currentBinding?`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state ${user.currentBinding.status}" aria-label="${associationLabel(user.currentBinding.status)}，EC账号 ${esc(user.customerId)}">${associationLabel(user.currentBinding.status)}</button>`:`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${ReportModel.bindingIdentity(customer)?'':'disabled'}>关联当前客户</button>`;
+    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
+  }).join('');
+  el.innerHTML=cards?summary+cards:'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
+
+}
+function searchDirectory(){
+  if(!companyQuery.trim())return;
+  companySearched=true;directoryResultKey='';
+  renderCompanyResults();
+}
+render=function(){
+  const screen=document.getElementById('screen'),scrollTop=screen.scrollTop;
+  previousMobileRender();
+  if(!serverState||!serverState.people.find(p=>p.id===selected)?.reachable)return;
+  if(route==='leads')document.getElementById('screen').innerHTML=linkedLeadsMarkup();
+  if(route==='company'){
+    document.getElementById('nav-title').textContent='绑定关系';
+    if(companyId)document.getElementById('nav-left').innerHTML='<button aria-label="返回公司查询" onclick="openCompanyPeople(null)">‹</button>';
+    document.getElementById('screen').innerHTML=bindingModuleMarkup();
+    renderCompanyResults();
+  }
+  window.mountDemoButtons?.(screen);
+  screen.scrollTop=scrollTop;
+};
+function bindingSummary(user,customer){
+  // The contact comes from the selected EC account. The binding identity comes from the conversation.
+  const fields=[
+    ['EC 账号',user.customerId],
+    ['账号联系人',user.name],
+    ['公司名称',directoryCompany(user)?.name],
+    ['当前企微客户',customer.name]
+  ];
+  if(!customer.unionid&&customer.externalId)fields.push(['企微外部联系人 ID',customer.externalId]);
+  return `<dl class="binding-summary">${fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl>`;
+}
+function showExistingBinding(user,customer){
+  openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong>
+    ${bindingSummary(user,customer)}
+    <p>更换销售也不能重复关联。</p>
+    <button type="button" data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
+}
+function confirmDirectoryBinding(id){
+  const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
+  if(!user||!record||mobilePending)return;
+  const current=serverState.people.find(c=>c.id===selected);
+  if(!ReportModel.bindingIdentity(current)){toast('缺少客户身份信息，请同步企微外部联系人后重试');return;}
+  if(user.currentBinding)return showExistingBinding(user,current);
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(current.id)}" onsubmit="event.preventDefault();bindDirectoryUser(this)">
+    <p>是否将以下 EC 账号与当前企微客户关联？</p>
+    ${bindingSummary(user,current)}
+    <label for="binding-remark">绑定备注 <span>（选填）</span></label>
+    <textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea>
+    <div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div>
+  </form>`);
+}
+async function bindDirectoryUser(form){
+  if(mobilePending)return;
+  const {id,version,person}=form.dataset;
+  const sales=serverState.bindingSalesUsers.find(s=>s.userId===sessionSalesId),customer=serverState.people.find(item=>item.id===person);
+  const sheet=document.getElementById('sheet');
+  const buttons=sheet.querySelectorAll('button');
+  let duplicate=false;
+  sheet.setAttribute('aria-busy','true');
+  buttons.forEach(button=>button.disabled=true);
+  try{
+    const result=await mobileAction({action:'bind-login',id,person,sessionSalesId,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
+    if(!result){
+      duplicate=document.getElementById('toast').textContent===ReportModel.duplicateMessage;
+      if(!duplicate)return;
+    }
+  }finally{
+    sheet.removeAttribute('aria-busy');
+    buttons.forEach(button=>button.disabled=false);
+  }
+  closeSheet();
+  if(duplicate){
+    document.getElementById('toast').hidden=true;
+    const user=serverState.directory.users.find(u=>u.id===id);
+    await refreshState();
+    if(user)showExistingBinding(user,customer);
+    else toast(ReportModel.duplicateMessage);
+    return;
+  }
+  document.getElementById('screen').focus({preventScroll:true});
+  toast('关联成功');
+}
+document.addEventListener('click',event=>{
+  const detail=event.target.closest('[data-account-detail]');if(detail)openDetail(detail.dataset.accountDetail,route==='home'?'home':'leads');
+  const bound=event.target.closest('[data-bound-info]');if(bound)confirmDirectoryBinding(bound.dataset.boundInfo);
+  const pending=event.target.closest('[data-bind-login]');if(pending)confirmDirectoryBinding(pending.dataset.bindLogin);
+  const company=event.target.closest('[data-company]');if(company)openCompanyPeople(company.dataset.company);
+});
+
+</script></body></html>

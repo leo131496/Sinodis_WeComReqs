@@ -126,38 +126,33 @@ function openCustomerBinding(id){
    items.push(button(current+1,'›','下一页',current===pages?'disabled':''));
    pager.innerHTML=items.join('');
  }
- function linkFields(links){
-   const one=f=>{const values=new Set(links.map(f));return values.size===1?[...values][0]:'—';};
-   return [one(c=>c.channel),one(c=>c.source),one(c=>c.lost?'已流失':'未流失'),one(c=>time(c.addedAt).replaceAll('/','-'))];
- }
  function filter(reset=true){
    if(reset)current=1;
    selected=null;
-   const q=search.value.trim(),limit=Number($('customer-limit').value);
+   const terms=search.value.trim().split(/\s+/),limit=Number($('customer-limit').value);
    const groups=new Map();
    for(const c of contacts){
      if(kind.value&&kind.value!==(c.unionid?'wechat':'wecom'))continue;
      if(status.value&&status.value!==(c.lost?'lost':'active'))continue;
-     if(!textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q))continue;
+     if(!terms.every(q=>textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q)))continue;
      const key=ReportModel.bindingIdentity(c);
      if(!key)continue;
-     if(!groups.has(key))groups.set(key,[]);
-     const group=groups.get(key);
-     if(!group.some(item=>item.salesUserId===c.salesUserId))group.push(c);
+     // Each customer occupies one row. A search can narrow the matching sales contact.
+     const previous=groups.get(key);
+     if(!previous||(c.active&&!previous.active)||(c.active===previous.active&&c.addedAt>previous.addedAt))groups.set(key,c);
    }
    const matches=[...groups.values()];
    const pages=Math.max(1,Math.ceil(matches.length/limit));
    current=Math.max(1,Math.min(current,pages));
    shown=matches.slice((current-1)*limit,current*limit);
-   list.innerHTML=shown.map((links,i)=>{
-     const c=links[0],blocked=c.duplicate||!links.some(item=>item.active);
+   list.innerHTML=shown.map((c,i)=>{
+     const blocked=c.duplicate||!c.active;
      const reason=c.duplicate?ReportModel.duplicateMessage:blocked?'客户与添加人的关系不可用，请重新选择。':'';
      const avatar=c.unionid==='ui-X'?'<img src="./customer-avatar.png" alt="">':esc(c.name.slice(0,1));
-     const adder=links.length===1?esc(c.salesUserName):`<select class="customer-adder" aria-label="${esc(c.name)}的添加人" ${blocked?'disabled':''}><option value="">请选择添加人（${links.length}）</option>${links.map((item,k)=>`<option value="${k}" ${item.active?'':'disabled'}>${esc(item.salesUserName)}</option>`).join('')}</select>`;
      return `<tr data-index="${i}" ${reason?'class="customer-locked" title="'+esc(reason)+'"':''}>
       <td><label class="customer-label"><input type="radio" name="customer" value="${i}" aria-label="${esc(c.name)}" ${blocked?'disabled':''}>
       <span class="customer-photo" aria-hidden="true">${avatar}</span>${esc(c.name)}</label></td>
-      <td>${adder}</td>${linkFields(links).map(value=>'<td>'+esc(value)+'</td>').join('')}</tr>`;
+      <td><span class="adder-name">${esc(c.salesUserName)}</span></td><td>${esc(c.channel)}</td><td>${esc(c.source)}</td><td>${c.lost?'已流失':'未流失'}</td><td>${esc(time(c.addedAt).replaceAll('/','-'))}</td></tr>`;
    }).join('')||'<tr><td colspan="6" class="empty">未找到匹配的企微客户</td></tr>';
    $('customer-count').innerHTML='共 <b>'+matches.length+'</b> 条记录';
    pageButtons(pages);
@@ -178,17 +173,15 @@ function openCustomerBinding(id){
    finally{this.disabled=false;}
  };
  function choose(tr){
-   const links=shown[Number(tr.dataset.index)],input=tr.querySelector('input'),adder=tr.querySelector('select');
+   const input=tr.querySelector('input');
    if(input.disabled){selected=null;list.querySelectorAll('input:checked').forEach(x=>x.checked=false);selection();error.textContent=tr.title;return;}
    input.checked=true;
-   selected=adder&&adder.value===''?null:links[adder?Number(adder.value):0];
-   linkFields(selected?[selected]:links).forEach((field,i)=>tr.cells[i+2].textContent=field);
+   selected=shown[Number(tr.dataset.index)];
    selection();
-   if(!selected){error.textContent='请选择添加人';adder.focus();}
  }
  list.onclick=e=>{
    const tr=e.target.closest('tr[data-index]');
-   if(tr&&!busy&&!e.target.closest('select'))choose(tr);
+   if(tr&&!busy)choose(tr);
  };
  list.onchange=e=>{const tr=e.target.closest('tr[data-index]');if(tr&&!busy)choose(tr);};
  form.onsubmit=async e=>{

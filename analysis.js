@@ -154,6 +154,6 @@ $('next').onclick=()=>{page++;ledger();};$('prev').onclick=()=>{page--;ledger();
 $('download-list').onclick=()=>exportCompanies('公司绑定清单',visible);
 $('download').onclick=()=>tab==='binding'?exportCompanies('公司绑定情况数据集',dataset):csv('添加好友数据',exportRows);
 $('refresh').onclick=refresh;
-if(parent!==window)document.querySelector('.back').onclick=e=>{e.preventDefault();parent.location.hash='admin';};
+if(parent!==window)document.querySelector('.back').hidden=true;
 window.addEventListener('focus',refresh);
 refresh();
