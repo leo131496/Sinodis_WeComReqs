@@ -162,7 +162,7 @@ function visibleLoginHistory(f=reportFilter()){
         &&(!f.channel||user.customerChannel===f.channel)&&(!f.role||user.role===f.role)
         &&(!f.salesOffice||sales?.salesOffice===f.salesOffice)
         &&textMatches([record.salesUserId],f.salesUserId||'')&&textMatches([record.salesUserName],f.salesUserName||'')
-        &&(!f.keyword||textMatches(relationshipValues(row),f.keyword));
+        &&(!f.keyword||textMatches([...relationshipValues(row),row.company?.code,record.lastCustomer?.externalId||record.externalUserId],f.keyword));
     }).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
 }
 function loginHistoryPage(){
@@ -177,7 +177,7 @@ function loginHistoryPage(){
  <form class="report-filters binding-history-filters" onsubmit="event.preventDefault();applyReportFilters()">
    <label>客户 / 账号 / 公司<input id="report-keyword" type="search" placeholder="昵称、手机号、公司、账号或身份 ID" value="${esc(f.keyword)}"></label>
    <label>企微销售用户ID<input id="report-sales-user-id" type="search" placeholder="输入销售用户ID" value="${esc(f.salesUserId||'')}"></label>
-   <label>企微销售用户名称<input id="report-sales-user-name" type="search" placeholder="输入销售用户名称" value="${esc(f.salesUserName||'')}"></label>
+   <label>绑定企微销售姓名<input id="report-sales-user-name" type="search" placeholder="输入绑定企微销售姓名" value="${esc(f.salesUserName||'')}"></label>
    <label>绑定类型<select id="report-status"><option value="">全部类型</option>${Object.entries({...loginBindingLabels,pending:"未关联",unbound:"已解绑"}).map(([v,l])=>`<option value="${v}" ${f.status===v?'selected':''}>${l}</option>`).join('')}</select></label>
    ${choice('report-role','角色','全部角色',f.role,all.map(row=>row.user.role))}
    ${choice('report-channel','客户渠道','全部渠道',f.channel,all.map(row=>row.user.customerChannel))}
@@ -191,7 +191,7 @@ function loginHistoryPage(){
 function confirmLoginBinding(id){
   const user=data.directory.users.find(u=>u.id===id),record=data.directory.records.find(r=>r.id===id);
   if(!canManageBindings()||!user||record?.bindingStatus!=='manual'||!ReportModel.isBound(record))return;
-  openDialog('解绑确认',`<p>仅解除此条人工关联并清空绑定销售。保留客户、账号和解绑时间，可在原行点击「绑定」重新选成员。</p><dl class="relation-confirm">${[['企微客户昵称',bindingCustomerName(record)],['SF Contact Name',user.sfContactName||user.name],['公司名称',data.reporting.companies.find(c=>c.id===user.companyId)?.name],['Customer ID',user.customerId||'—'],['绑定状态',loginBindingLabels[record.bindingStatus]],['企微销售用户ID',record.salesUserId],['绑定销售姓名',record.salesUserName],['绑定备注',record.bindingRemark]].map(([name,value])=>`<div><dt>${name}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl><p id="login-binding-error" role="alert"></p><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">取消</button><button class="primary" data-zq-button="primary" id="login-binding-confirm">确认解绑</button></div>`);
+  openDialog('解绑确认',`<p>仅解除此条人工关联并清空绑定销售。保留客户、账号和解绑时间，可在原行点击「绑定」重新选成员。</p><dl class="relation-confirm">${[['客户微信昵称',bindingCustomerName(record)],['SF Contact Name',user.sfContactName||user.name],['公司名称',data.reporting.companies.find(c=>c.id===user.companyId)?.name],['Customer ID',user.customerId||'—'],['企微销售用户ID',record.salesUserId],['绑定企微销售姓名',record.salesUserName],['绑定类型',loginBindingLabels[record.bindingStatus]],['绑定备注',record.bindingRemark]].map(([name,value])=>`<div><dt>${name}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl><p id="login-binding-error" role="alert"></p><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">取消</button><button class="primary" data-zq-button="primary" id="login-binding-confirm">确认解绑</button></div>`);
   $('login-binding-confirm').onclick=async function(){
     this.disabled=true;this.textContent='正在解绑…';$('login-binding-error').textContent='';
     const body={action:'unbind-login',id,bindingVersion:record.bindingVersion,actor:currentAdminRole};

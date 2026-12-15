@@ -9,11 +9,9 @@ function bindingCustomerName(r){
 }
 // The list and the export use the same field order. Each data field owns one column.
 const relationshipFields=[
- 'OneID','客户微信昵称','手机号码','角色','Customer ID','公司名称','Customer Code',
- '绑定状态','绑定类型','归属销售','销售 Office','绑定销售姓名','企微销售用户ID','企微销售用户名称',
- '绑定时间','解绑时间','最近修改','绑定备注',
- '渠道','客户类型','客户类别','用户名称','SF Contact Name','公司编码（SF）',
- 'LeadsID','UnionID','企微外部联系人ID'
+ 'One ID','LeadsID','客户微信昵称','SF Contact Name','手机号码','Customer ID','角色',
+ '公司名称','公司编码(From SF)','归属销售','销售 Office','渠道','客户类型','客户类别',
+ 'UnionID','企微销售用户ID','绑定企微销售姓名','绑定类型','绑定时间','解绑时间','绑定备注'
 ];
 function relationshipSales(company){
  const owner=company?.owner
@@ -25,16 +23,15 @@ function bindingFields({user,record:r,company,sales=relationshipSales(company)})
  const id=r.lastCustomer||r,active=ReportModel.isBound(r);
  const fmt=v=>v?time(v):'';
  return {
-   OneID:user.oneId,'客户微信昵称':bindingCustomerName(r),'手机号码':user.phone,'角色':user.role,
-   'Customer ID':user.customerId,'公司名称':company?.name,'Customer Code':company?.code,
-   '绑定状态':active?'已绑定':r.unboundAt?'已解绑':'未关联','绑定类型':active?loginBindingLabels[r.bindingStatus]:'',
-   '归属销售':sales.ownerName,'销售 Office':sales.salesOffice,'绑定销售姓名':r.salesUserName,
-   '企微销售用户ID':r.salesUserId,'企微销售用户名称':r.salesUserName,
-   '绑定时间':fmt(r.boundAt),'解绑时间':fmt(r.unboundAt),'最近修改':fmt(r.bindingUpdatedAt||r.modifiedAt),
-   '绑定备注':r.bindingRemark||(!active&&r.lastBinding?.remark)||'',
-   '渠道':user.customerChannel,'客户类型':user.customerType,'客户类别':user.customerCategory,
-   '用户名称':user.name,'SF Contact Name':user.sfContactName||user.name,'公司编码（SF）':company?.code,
-   LeadsID:r.leadId,UnionID:id.unionid,'企微外部联系人ID':id.externalUserId||id.externalId
+   'One ID':user.oneId,LeadsID:r.leadId,'客户微信昵称':bindingCustomerName(r),
+   'SF Contact Name':user.sfContactName||user.name,'手机号码':user.phone,'Customer ID':user.customerId,'角色':user.role,
+   '公司名称':company?.name,'公司编码(From SF)':company?.sfCompanyCode||company?.code,
+   '归属销售':sales.ownerName,'销售 Office':sales.salesOffice,'渠道':user.customerChannel,
+   '客户类型':user.customerType,'客户类别':user.customerCategory,UnionID:id.unionid,
+   '企微销售用户ID':r.salesUserId,'绑定企微销售姓名':r.salesUserName,
+   '绑定类型':active?loginBindingLabels[r.bindingStatus]:'',
+   '绑定时间':fmt(r.boundAt),'解绑时间':fmt(r.unboundAt),
+   '绑定备注':r.bindingRemark||(!active&&r.lastBinding?.remark)||''
  };
 }
 function relationshipValues(row){
@@ -46,7 +43,6 @@ function relationshipRow(row){
  const display=key=>{
    const value=values[key];
    if(key==='客户微信昵称'&&value!=='—')return `<button class="binding-detail-link" data-binding-detail="${esc(r.id)}" title="查看绑定详情">${esc(value)}</button>`;
-   if(key==='绑定状态')return tag(value,!ReportModel.isBound(r)?'gray':r.bindingStatus==='manual'?'blue':'');
    if(key==='绑定备注')return `<span class="binding-note-cell" title="${esc(value)}">${esc(value||'—')}</span>`;
    return esc(value||'—');
  };
@@ -109,7 +105,7 @@ function openMemberPicker(id){
    try{
      const body={action:target?(record.unboundAt?'rebind-login':'bind-row'):'admin-bind',actor:currentAdminRole,id,person:$('member-customer')?.value,salesUserId:selected,bindingVersion:record.bindingVersion};
      data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-     closeDialog();render();toast('绑定成功，已更新销售用户 ID 和名称。');
+     closeDialog();render();toast('绑定成功，已更新企微销售用户ID和绑定企微销售姓名。');
    }catch(error){if(dialog.open&&$('member-error')){$('member-error').textContent=error.message;busy=false;confirm.disabled=false;}}
  };
  filter();$('member-search').focus();

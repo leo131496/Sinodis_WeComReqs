@@ -106,7 +106,7 @@
 #login-history-list th:last-child,#login-history-list td:last-child{box-shadow:-6px 0 10px -7px #718395;min-width:70px}
 #login-history-list td .binding-note-cell{white-space:nowrap}
 
-/* Subtle dividers between identity, binding, timestamps, profile and linked IDs. */
-#login-history-list tr > :is(:nth-child(8),:nth-child(15),:nth-child(19),:nth-child(25)){border-left:1px solid #e2eaf0}
+/* Separate the company, WeCom identity and binding columns. */
+#login-history-list tr > :is(:nth-child(8),:nth-child(15),:nth-child(18)){border-left:1px solid #e2eaf0}
 #login-history-list .binding-history-filters .report-filter-actions{align-self:end}
 #login-history-list .binding-history-filters #report-error:empty{display:none}
