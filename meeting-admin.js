@@ -74,10 +74,18 @@ function openCustomerBinding(id){
  dialog.classList.add('customer-picker');
  openDialog(title,`<form id="customer-form">
   <div class="customer-filters">
-   <select id="customer-kind" aria-label="企微客户类型"><option value="">全部企微客户</option><option value="wechat">微信客户</option><option value="wecom">企业微信客户</option></select>
+   <select id="customer-kind" aria-label="企微客户筛选条件">
+    <option value="">全部企微客户</option><option value="gender">企微客户性别</option>
+    <option value="source">来源</option><option value="adder">添加人</option>
+    <option value="time">添加时间</option><option value="status">流失状态</option>
+   </select>
+   <select id="customer-value" aria-label="筛选值" hidden></select>
+   <div id="customer-dates" hidden>
+    <input type="date" id="customer-from" aria-label="添加开始日期"><span>至</span><input type="date" id="customer-to" aria-label="添加结束日期">
+   </div>
+   <select id="customer-status" hidden aria-label="流失状态"><option value="">全部流失状态</option><option value="active">未流失</option><option value="lost">已流失</option></select>
    <label class="customer-query"><input id="customer-search" type="search" autocomplete="off" aria-label="搜索企微客户信息或添加人" placeholder="请搜索企微客户信息/添加人"></label>
    <button type="button" id="customer-more" aria-label="筛选流失状态" aria-expanded="false" aria-controls="customer-status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2 4h16M2 10h16M2 16h16"/><g fill="white"><circle cx="6" cy="4" r="1.6"/><circle cx="14" cy="10" r="1.6"/><circle cx="8" cy="16" r="1.6"/></g></svg></button>
-   <select id="customer-status" hidden aria-label="流失状态"><option value="">全部流失状态</option><option value="active">未流失</option><option value="lost">已流失</option></select>
   </div>
   <div class="customer-scroll"><table aria-label="企微客户列表"><thead><tr>${columns.map(name=>'<th scope="col">'+name+'</th>').join('')}</tr></thead><tbody id="customer-list"></tbody></table></div>
   <div class="customer-paging"><span id="customer-count" aria-live="polite"></span><label>每页 <select id="customer-limit" aria-label="每页记录数"><option>10</option><option selected>20</option><option>50</option></select> 条记录</label><nav id="customer-pages" aria-label="客户列表分页"></nav></div>
@@ -86,12 +94,10 @@ function openCustomerBinding(id){
   </div></form>`);
  const form=$('customer-form'),list=$('customer-list'),confirm=$('customer-confirm'),error=$('customer-error');
  const search=$('customer-search'),kind=$('customer-kind'),status=$('customer-status'),pager=$('customer-pages');
- const sync=document.createElement('div');
- sync.className='customer-sync';
- sync.innerHTML='<span id="customer-synced"></span><button type="button" id="customer-sync">同步企微客户</button>';
- $('dialog-title').after(sync);
+ const value=$('customer-value'),more=$('customer-more'),dates=$('customer-dates');
+ const from=$('customer-from'),to=$('customer-to');
  const closeButton=dialog.querySelector('header button.icon-btn');
- let selected=null,busy=false,current=1,shown=[],contacts=[];
+ let selected=null,busy=false,current=1,shown=[];
  const preventBusyClose=e=>{if(busy)e.preventDefault();};
  const leave=()=>{if(dialog.open)dialog.close();};
  dialog.addEventListener('cancel',preventBusyClose);
@@ -101,14 +107,12 @@ function openCustomerBinding(id){
    window.removeEventListener('hashchange',leave);
    dialog.classList.remove('customer-picker');
    closeButton.disabled=false;
-   sync.remove();form.remove();
+   form.remove();
  },{once:true});
- function readContacts(state){
-   const accountRows=new Set(state.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
-   const bound=state.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
-   contacts=state.customerLinks.map(c=>({...c,duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}));
-   $('customer-synced').textContent='最后一次同步时间：'+time(Date.now()).replaceAll('/','-');
- }
+ const accountRows=new Set(data.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
+ const bound=data.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'});
+ const contacts=data.customerLinks.map(c=>({...c,addedDay:day.format(new Date(c.addedAt)),duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}));
  function selection(){
    confirm.disabled=busy||!selected;
    error.textContent='';
@@ -132,7 +136,10 @@ function openCustomerBinding(id){
    const terms=search.value.trim().split(/\s+/),limit=Number($('customer-limit').value);
    const groups=new Map();
    for(const c of contacts){
-     if(kind.value&&kind.value!==(c.unionid?'wechat':'wecom'))continue;
+     if(kind.value==='gender'&&value.value&&c.gender!==value.value)continue;
+     if(kind.value==='source'&&value.value&&c.source!==value.value)continue;
+     if(kind.value==='adder'&&value.value&&c.salesUserId!==value.value)continue;
+     if(kind.value==='time'&&((from.value&&c.addedDay<from.value)||(to.value&&c.addedDay>to.value)))continue;
      if(status.value&&status.value!==(c.lost?'lost':'active'))continue;
      if(!terms.every(q=>textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q)))continue;
      const key=ReportModel.bindingIdentity(c);
@@ -158,20 +165,37 @@ function openCustomerBinding(id){
    pageButtons(pages);
    form.querySelector('.customer-scroll').scrollTop=0;
    selection();
+   if(from.value&&to.value&&from.value>to.value)error.textContent='添加开始日期不能晚于结束日期。';
  }
- $('customer-more').onclick=function(){status.hidden=!status.hidden;this.setAttribute('aria-expanded',String(!status.hidden));if(!status.hidden)status.focus();};
- search.oninput=kind.onchange=status.onchange=$('customer-limit').onchange=()=>filter();
+ function setStatusVisible(show){
+   status.hidden=!show;
+   more.setAttribute('aria-expanded',String(show));
+   if(!show)status.value='';
+ }
+ kind.onchange=()=>{
+   const labels={gender:'全部性别',source:'全部来源',adder:'全部添加人'};
+   value.hidden=!labels[kind.value];
+   if(!value.hidden){
+     const entries=kind.value==='gender'?['男','女','未知'].map(g=>[g,g]):
+       contacts.map(c=>kind.value==='source'?[c.source,c.source]:[c.salesUserId,c.salesUserName]);
+     value.setAttribute('aria-label',kind.selectedOptions[0].textContent);
+     value.replaceChildren(new Option(labels[kind.value],''));
+     for(const [id,label] of new Map(entries))value.add(new Option(label,id));
+   }
+   dates.hidden=kind.value!=='time';
+   from.value=to.value='';
+   setStatusVisible(kind.value==='status');
+   filter();
+ };
+ more.onclick=()=>{
+   if(kind.value==='status'){kind.value='';kind.onchange();return;}
+   setStatusVisible(status.hidden);
+   filter();
+   if(!status.hidden)status.focus();
+ };
+ search.oninput=value.onchange=status.onchange=from.onchange=to.onchange=$('customer-limit').onchange=()=>filter();
  pager.onclick=e=>{const b=e.target.closest('button[data-page]');if(!b||b.disabled)return;current=Number(b.dataset.page);filter(false);};
  $('customer-cancel').onclick=closeDialog;
- $('customer-sync').onclick=async function(){
-   this.disabled=true;
-   try{
-     const next=await request('/api/state');
-     if(!dialog.open||!form.isConnected)return;
-     readContacts(next);filter();
-   }catch(err){error.textContent=err.message;}
-   finally{this.disabled=false;}
- };
  function choose(tr){
    const input=tr.querySelector('input');
    if(input.disabled){selected=null;list.querySelectorAll('input:checked').forEach(x=>x.checked=false);selection();error.textContent=tr.title;return;}
@@ -198,6 +222,6 @@ function openCustomerBinding(id){
      toast('绑定成功，企微客户为'+contact.name+'，绑定销售为'+contact.salesUserName+'。');
    }catch(err){busy=false;closeButton.disabled=false;form.inert=false;confirm.disabled=!selected;error.textContent=err.message;}
  };
- readContacts(data);filter();
+ filter();
  search.focus({preventScroll:true});
 }

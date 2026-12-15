@@ -1746,7 +1746,11 @@ function wecomCustomerLinks(){
   }
   const rows=[];
   const sources=['扫描二维码','微信联系人','群聊','扫描企微活码'];
+  const sampleGender={Y:'男',Z:'女',W:'女',Q:'男',R:'未知'};
   for(const [key,c] of customers){
+    // Fill only known demo fixtures. A missing customer attribute remains unknown.
+    const sampleNumber=/^USER-[A-Z](\d+)$/.exec(c.id)?.[1];
+    const gender=c.gender||sampleGender[c.id]||(sampleNumber?['未知','男','女'][Number(sampleNumber)%3]:'未知');
     const primary=bindingSalesUsers.find(m=>c.sender&&m.userName===c.sender)||demoSalesUser;
     const adders=new Set([primary.userId]);
     if(c.unionid==='ui-X')adders.add('wecom-sales-002');
@@ -1758,7 +1762,7 @@ function wecomCustomerLinks(){
       if(!sales)continue;
       const index=rows.length;
       const lost=c.reachable===false||c.id==='Q';
-      rows.push({key:JSON.stringify([key,salesUserId]),name:c.name,personId:c.id,
+      rows.push({key:JSON.stringify([key,salesUserId]),name:c.name,personId:c.id,gender,
         unionid:c.unionid||'',externalId:c.externalId||'',corpId:c.corpId||'demo-corp',
         salesUserId,salesUserName:sales.userName,active:sales.active&&!lost,lost,
         channel:'默认渠道',source:sources[index%sources.length],
