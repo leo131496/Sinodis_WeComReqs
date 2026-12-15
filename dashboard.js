@@ -61,7 +61,6 @@ function taskContext(task){
 }
 function taskListPage(){
  const tasks=visibleTasks(),total=new Set(data.reporting.companies.filter(ReportModel.hasCompanyCode).map(c=>String(c.code).trim())).size;
- const groups=[...new Set(tasks.map(t=>t.messageType||'未分类'))].map(type=>{const rows=tasks.filter(t=>(t.messageType||'未分类')===type),metrics=rows.map(ReportModel.taskMetrics);const targeted=metrics.reduce((a,m)=>a+m.recipients,0),sent=metrics.reduce((a,m)=>a+m.successful,0),clickEligible=metrics.filter(m=>m.clicked!==null),clickDen=clickEligible.reduce((a,m)=>a+m.successful,0);return [type,String(rows.length),String(targeted),String(sent),percent(targeted?sent/targeted:null),percent(clickDen?clickEligible.reduce((a,m)=>a+m.clicked,0)/clickDen:null)];});
  const headers=['任务分类','群发任务名称','群发内容','群发类型','发送状态','发送时间','圈选公司数量','实际覆盖公司','添加企微好友数','发送成功率','URL点击率','操作'];
  const rows=pagedRows(tasks).map(t=>{
    const c=ReportModel.coverage(t.ledger),m=ReportModel.taskMetrics(t);
@@ -75,7 +74,7 @@ function taskListPage(){
  <div class="report-metrics task-totals"><div><span>公司总数</span><strong>${total}<small> 家</small></strong><p>仅统计有 Customer Code 的公司</p></div><div><span>群发任务总数</span><strong>${data.reporting.tasks.length}<small> 个</small></strong><p>包含所有任务分类</p></div></div>
  <section class="panel report-data" id="task-list">${panelHeading('群发任务列表',tasks.length)}${filterForm('tasks')}
  <div class="report-table-note task-category-help"><strong>任务分类</strong>　按群发任务名称中的中英文括号识别。括号内须完整匹配「正式_促销」或「测试-促销」，无括号或内容不匹配时显示「-」。</div>\n <div class="report-table-note">圈选公司和实际覆盖公司按公司编码去重。添加企微好友数仅统计本次群发目标中已添加的企微好友，同一好友只计一次。</div>
- ${table(headers,rows,'没有符合条件的群发任务。')}${pagination(tasks.length)}</section><section class="panel type-comparison"><header class="report-table-heading"><h2>群发类型对比</h2><span>按当前筛选任务汇总</span></header>${table(['群发类型','任务数','目标用户人次','成功发送人次','发送成功率','URL点击率'],groups,'暂无可比较任务。')}<div class="report-table-note">同一用户参与不同任务时按任务分别累计，类型指标不作为跨任务自然人数。</div></section>`;
+ ${table(headers,rows,'没有符合条件的群发任务。')}${pagination(tasks.length)}</section>`;
 }
 const bindingModeLabels={mixed:'自动＋人工',automatic:'仅自动关联',manual:'仅人工关联',unbound:'未绑定'};
 function visibleBindingCompanies(overview=ReportModel.bindingOverview(data),f=reportFilter()){

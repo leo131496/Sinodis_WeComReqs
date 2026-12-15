@@ -140,16 +140,36 @@ render=function(){
   window.mountDemoButtons?.(screen);
   screen.scrollTop=scrollTop;
 };
-function showExistingBinding(customerId,personId){
-  openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong><p>${esc(personLabel(personId))} 已关联 EC 账号 ${esc(customerId)}。<br>更换销售也不能重复关联。</p><button type="button" data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
+function bindingSummary(user,customer){
+  // The contact comes from the selected EC account. The binding identity comes from the conversation.
+  const fields=[
+    ['EC 账号',user.customerId],
+    ['账号联系人',user.name],
+    ['公司名称',directoryCompany(user)?.name],
+    ['当前企微客户',customer.name]
+  ];
+  if(!customer.unionid&&customer.externalId)fields.push(['企微外部联系人 ID',customer.externalId]);
+  return `<dl class="binding-summary">${fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value||'—')}</dd></div>`).join('')}</dl>`;
+}
+function showExistingBinding(user,customer){
+  openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong>
+    ${bindingSummary(user,customer)}
+    <p>更换销售也不能重复关联。</p>
+    <button type="button" data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
 }
 function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
   if(!user||!record||mobilePending)return;
-  if(user.currentBinding)return showExistingBinding(user.customerId,selected);
   const current=serverState.people.find(c=>c.id===selected);
   if(!ReportModel.bindingIdentity(current)){toast('缺少客户身份信息，请同步企微外部联系人后重试');return;}
-  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}${current.unionid?'':`<br>企微外部联系人 ID　${esc(current.externalId)}`}</p><label for="binding-remark">绑定备注 <span>（选填）</span></label><textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
+  if(user.currentBinding)return showExistingBinding(user,current);
+  openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(current.id)}" onsubmit="event.preventDefault();bindDirectoryUser(this)">
+    <p>是否将以下 EC 账号与当前企微客户关联？</p>
+    ${bindingSummary(user,current)}
+    <label for="binding-remark">绑定备注 <span>（选填）</span></label>
+    <textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea>
+    <div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div>
+  </form>`);
 }
 async function bindDirectoryUser(form){
   if(mobilePending)return;
@@ -173,9 +193,10 @@ async function bindDirectoryUser(form){
   closeSheet();
   if(duplicate){
     document.getElementById('toast').hidden=true;
-    const code=serverState.directory.users.find(u=>u.id===id)?.customerId;
+    const user=serverState.directory.users.find(u=>u.id===id);
     await refreshState();
-    showExistingBinding(code,person);
+    if(user)showExistingBinding(user,customer);
+    else toast(ReportModel.duplicateMessage);
     return;
   }
   document.getElementById('screen').focus({preventScroll:true});

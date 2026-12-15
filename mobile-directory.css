@@ -42,7 +42,15 @@ body{min-height:0}
 .sheet:has(.directory-confirm,.duplicate-info){width:min(100%,340px);border-radius:12px}
 .sheet:has(.directory-confirm,.duplicate-info) .sheet-handle{display:none}
 .directory-confirm{padding-top:16px}
-.directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere}
+.directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere;margin-bottom:10px}
+.binding-summary{margin:12px 0 0;text-align:left;color:#243b51;font-size:13px;line-height:1.55}
+.binding-summary>div{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;column-gap:12px;padding:7px 0;border-bottom:1px solid #edf1f5}
+.binding-summary dt{color:#586f83}
+.binding-summary dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.binding-summary>div:is(:first-child,:nth-child(2),:nth-child(4)) dd{font-size:14px;font-weight:600}
+.binding-summary>div:nth-child(4){padding-top:11px;border-bottom:0}
+.binding-summary>div:last-child{border-bottom:0;padding-bottom:1px}
+.sheet .duplicate-info .binding-summary+p{margin:12px 0 2px;font-size:12px}
 .directory-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
 
 /* Keep the existing customer summary above the account module. */
@@ -71,7 +79,7 @@ body{min-height:0}
 .profile-freshness .freshness-line+.freshness-line{margin-top:5px}
 .profile-freshness .freshness-mark{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 13px;margin-top:2px;border:1px solid #768fa5;border-radius:50%;color:#486980;font:600 10px/1 Arial,sans-serif}
 .sheet-overlay:has(.duplicate-info){justify-content:center}
-.sheet:has(.duplicate-info){scrollbar-gutter:auto}
+.sheet:has(.duplicate-info,.directory-confirm){scrollbar-gutter:auto}
 .mobile-page .sheet:has(.duplicate-info) .sheet-title{background:#fff;border:0;justify-content:center;position:relative;padding:18px 40px 0}
 .sheet:has(.duplicate-info) .sheet-title .close{position:absolute;right:8px;top:8px}
 .company-person .directory-heading{flex-wrap:wrap;row-gap:6px}
