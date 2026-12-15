@@ -1035,10 +1035,11 @@ function prepareDirectory(legacySaved=null){
   }
   for(const user of state.directory.users)if(!user.companyId){user.companyId=state.reporting.companies.find(c=>c.customerIds.includes(user.customerId))?.id;changed=true;}
   for(const company of state.reporting.companies)if(demoCompanyCodes[company.id]&&!String(company.code||'').trim()){company.code=demoCompanyCodes[company.id];changed=true;}
+  for(const c of state.reporting.companies)if(demoCompanyCodes[c.id]&&!c.customerStatus){c.customerStatus='Active';changed=true;}
   if(state.directory.legacyVersion===1){if(changed)state.revision++;return changed;}
   // Preserve saved task ledgers and user edits; append the original samples only once.
   for(const company of legacyExamples.companies)if(!state.reporting.companies.some(c=>c.id===company.id)){
-    state.reporting.companies.push({...company,code:demoCompanyCodes[company.id],customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
+    state.reporting.companies.push({customerStatus:'Active',...company,code:demoCompanyCodes[company.id],customerIds:[...new Set(legacyExamples.contacts.filter(p=>p.companyId===company.id&&p.customerId).map(p=>p.customerId))]});
   }
   for(const lead of legacyExamples.leads)if(!state.reporting.leads.some(l=>l.id===lead.id))state.reporting.leads.push({...lead});
   for(const contact of legacyExamples.contacts){

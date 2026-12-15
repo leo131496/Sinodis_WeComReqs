@@ -110,3 +110,23 @@
 #login-history-list tr > :is(:nth-child(8),:nth-child(15),:nth-child(18)){border-left:1px solid #e2eaf0}
 #login-history-list .binding-history-filters .report-filter-actions{align-self:end}
 #login-history-list .binding-history-filters #report-error:empty{display:none}
+
+/* Multi-select attributes for the relationship list. */
+#login-history-list{overflow:visible}
+#login-history-list .binding-history-filters .report-filter-actions{grid-column:3/-1}
+.binding-choice{display:grid;gap:7px;min-width:0;font-size:12px;color:#516d81}
+.binding-choice details{position:relative;min-width:0}
+.binding-choice summary{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;color:var(--ink);padding:5px 11px;background:#fff;min-height:max(39px,var(--control-height));border:1px solid var(--line);border-radius:var(--radius);list-style:none}
+.binding-choice summary::-webkit-details-marker{display:none}
+.binding-choice summary:after{content:"";flex:none;width:6px;height:6px;transform:rotate(45deg);border:solid #36516a;border-width:0 1.5px 1.5px 0;margin:-3px 0 0 3px}
+.binding-choice details[open] summary:after{transform:rotate(225deg);margin-top:3px}
+.binding-choice details[open] summary,.binding-choice summary:focus-visible{border-color:#357db4;outline:1px solid #357db4}
+.binding-picked{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.binding-token{padding:3px 7px;border-radius:3px;background:#edf3f9;color:#274a68;overflow-wrap:anywhere}
+.binding-options{position:absolute;top:calc(100% + 4px);z-index:25;left:0;right:0;padding:5px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 5px 20px #263f571e;max-height:240px;overflow:auto}
+.binding-options .binding-clear{border:0;color:#236699;background:transparent;font-size:12px;padding:7px 10px}
+.binding-history-filters .binding-options label{display:flex;align-items:center;flex-direction:row;cursor:pointer;padding:8px 10px;color:var(--ink);gap:8px}
+.binding-options input{flex:none;margin:0}
+.binding-options label:hover,.binding-options label:has(:checked){background:#f2f6fa}
+@media(max-width:1150px){#login-history-list .binding-history-filters .report-filter-actions{grid-column:1/-1}}
+@media(max-width:600px){#login-history-list .binding-history-filters{grid-template-columns:minmax(0,1fr)}}
