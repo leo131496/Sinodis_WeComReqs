@@ -247,9 +247,11 @@ function confirmLoginBinding(id){
 }
 document.addEventListener('click',event=>{const button=event.target.closest('[data-login-id]');if(button)confirmLoginBinding(button.dataset.loginId);});
 function dashboardPage(){
+  if(location.hash==='#binding-dashboard'){location.replace('./analysis.html?v=80552c516f66');return '';}
+  document.querySelector('.analysis-link').hidden=window!==parent;
   if(/^#(?:relations|leads)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#tasks');
   if(location.hash.startsWith('#login-history/customers/'))history.replaceState(null,'','#login-history');
-  const historyActive=location.hash==='#login-history',fieldsActive=location.hash==='#field-settings',bindingActive=location.hash==='#binding-dashboard';
+  const historyActive=location.hash==='#login-history',fieldsActive=location.hash==='#field-settings',bindingActive=location.hash==='#binding-dashboard-legacy';
   for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(fieldsActive?'field-settings':historyActive?'login-history':bindingActive?'binding-dashboard':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
   if(bindingActive){$('page-title').textContent='绑定情况看板';$('crumb').textContent='绑定情况看板';$('page-desc').hidden=false;$('page-desc').textContent='按 Customer Code 查看已绑定公司数量和绑定率，分别统计全部、自动及人工关联。';return bindingDashboardPage();}
   if(fieldsActive){$('page-title').textContent='字段设置';$('crumb').textContent='字段设置 / 账号资料';$('page-desc').hidden=false;$('page-desc').textContent='自动同步市场线索字段，设置各字段是否在企微侧边栏显示。';return fieldSettingsPage();}
@@ -263,7 +265,7 @@ function dashboardPage(){
 function csvDownload(rows,filename){const content='\uFEFF'+rows.map(row=>row.map(value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function reportExportData(f=reportFilter()){
   const {task,company}=reportContext();let rows,name;
-  if(location.hash==='#binding-dashboard'){rows=[['公司名称','Customer Code','绑定用户数（去重）','自动关联用户数','人工关联用户数','关联情况'],...visibleBindingCompanies(undefined,f).map(c=>[c.name,c.code,c.users,c.automatic,c.manual,bindingModeLabels[c.mode]])];name='公司绑定清单';}
+  if(location.hash==='#binding-dashboard-legacy'){rows=[['公司名称','Customer Code','绑定用户数（去重）','自动关联用户数','人工关联用户数','关联情况'],...visibleBindingCompanies(undefined,f).map(c=>[c.name,c.code,c.users,c.automatic,c.manual,bindingModeLabels[c.mode]])];name='公司绑定清单';}
   else if(location.hash==='#login-history'){rows=[relationshipFields,...visibleLoginHistory(f).map(relationshipValues)];name='尊享购绑定关系';}
   else if(location.hash==='#relations'){rows=[['OneID','customerid','unionid','用户名称','关联线索','状态','最近修改'],...visibleRelations().map(({user,record})=>[user.oneId,record.customerId,user.unionid,user.name,record.leadId,record.leadId?'已关联':'未关联',time(record.modifiedAt)])];name='对应关系';}
   else if(location.hash==='#leads'){rows=[['姓名','手机号码','公司名称','Customer ID','Customer Code'],...visibleLinkedLeads().map(lead=>[lead.name,lead.phone,lead.company,lead.customerId,lead.customerCode])];name='关联线索';}
