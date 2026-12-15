@@ -1142,6 +1142,15 @@ function previousCustomer(record){
   const contact=record.unionid&&state.reporting.contacts.find(c=>c.unionid===record.unionid);
   return {unionid:record.unionid||'',externalId:record.externalUserId||known?.externalId||contact?.externalId||'',corpId:record.corpId||'demo-corp',name:known?.name||contact?.name||record.customerName||''};
 }
+// Resolve a member assignment from the stored relationship or its original contact.
+function memberTarget(record,user){
+  if(!user?.customerId||reportModel.isBound(record))return null;
+  if(record.lastCustomer)return reportModel.bindingIdentity(record.lastCustomer)?record.lastCustomer:null;
+  if(record.unboundAt||user.sourceUserId)return null;
+  const contact=state.reporting.contacts.find(c=>user.contactId&&(c.id===user.contactId||'ct-'+c.id===user.contactId)&&reportModel.sameCustomer(c,user));
+  if(!contact)return null;
+  return {name:contact.name,unionid:contact.unionid||'',corpId:contact.corpId,externalId:contact.externalId||''};
+}
 function prepareIdentityExamples(){
   if(state.identityExamplesVersion===1)return false;
   for(const c of state.people)c.corpId=c.corpId||'demo-corp';
@@ -1354,7 +1363,7 @@ function view(){
   const records=state.directory.records.map(r=>{
     // Only the predefined automatic login fixtures have a known example time without a write event.
     const sampleTime=automaticLoginExamples[r.id]&&r.bindingStatus==='automatic'?'2026-11-11T10:20:00+08:00':null;
-    return {...r,boundAt:r.boundAt||(reportModel.isBound(r)?r.bindingUpdatedAt||r.modifiedAt||sampleTime:null)};
+    return {...r,memberTarget:memberTarget(r,users[userIndex.get(r.id)]),boundAt:r.boundAt||(reportModel.isBound(r)?r.bindingUpdatedAt||r.modifiedAt||sampleTime:null)};
   });
   return {...state,directory:{...state.directory,users,records},currentSales:demoSalesUser,bindingSalesUsers,relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
     accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
@@ -1371,7 +1380,7 @@ function action(b){const actor=b.actor;
   if(b.revision!==state.revision)fail('客户资料已更新，请重新打开标签编辑',409);
   if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>128))fail('最多12个标签，每个标签1至128个字');
   customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
-}else if(b.action==='rebind-login'){
+}else if(b.action==='rebind-login'||b.action==='bind-row'){
   if(!['销售主管','IT Admin'].includes(actor))fail('仅销售主管和IT Admin可在后台绑定',403);
   const r=state.directory.records.find(r=>r.id===b.id),u=state.directory.users.find(u=>u.id===b.id);
   if(!r||!u?.customerId)fail('账号记录不存在',404);
@@ -1379,10 +1388,12 @@ function action(b){const actor=b.actor;
   if(!sales)fail('请选择已激活的企微成员');
   if(reportModel.isBound(r))fail(reportModel.duplicateMessage,409);
   if(b.bindingVersion!==r.bindingVersion)fail('记录有变更，请刷新后重试',409);
-  if(!r.lastCustomer||!r.unboundAt)fail('请先选择企微客户');
-  const current=state.people.find(c=>reportModel.sameCustomer(r.lastCustomer,c))||r.lastCustomer;
+  if(b.action==='rebind-login'&&!r.unboundAt)fail('该记录尚未解绑');
+  const target=memberTarget(r,u);
+  if(!target)fail('无法确认当前客户，请选择企微客户后再绑定');
+  const current=state.people.find(c=>reportModel.sameCustomer(target,c))||target;
   const saved=createAccountBinding(u,current,'manual',sales,actor);
-  commit('重新绑定',saved.id,'原客户与账号重新绑定至'+sales.userName,actor);
+  commit(b.action==='rebind-login'?'重新绑定':'行内人工绑定',saved.id,'绑定至'+sales.userName,actor);
 }else if(b.action==='admin-bind'){
   if(!['销售主管','IT Admin'].includes(actor))fail('仅销售主管和IT Admin可在后台人工绑定',403);
   const user=state.directory.users.find(u=>u.id===b.id),customer=person(b.person);

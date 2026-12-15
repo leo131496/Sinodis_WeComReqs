@@ -13,6 +13,7 @@ const customerFields=user=>[
   ['客户类型',user.customerType],
   ['客户渠道',user.customerChannel]
 ];
+const associationLabel=status=>status==='automatic'?'已关联（自动关联）':'已关联（人工绑定）';
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
@@ -68,7 +69,7 @@ renderDetail=function(){
   const freshness=serverState.accountDataSync||{};
   const syncText=title=>{
     const sources=title==='公司与客户'?[freshness.scrm,freshness.sf]:title==='购买与订单'?[freshness.bigdata]:[freshness.scrm];
-    return sources.filter(Boolean).map(s=>`${s.source} · 数据截至 ${s.updatedAt} · ${s.cadence}`).join('<br>');
+    return sources.filter(Boolean).map(s=>`<span class="freshness-line"><span class="freshness-mark" aria-hidden="true">!</span><span>${esc(s.source)} · 数据截至 ${esc(s.updatedAt)} · ${esc(s.cadence)}</span></span>`).join('');
   };
   return [...groups].map(([title,fields])=>`<section class="detail-group"><h2>${esc(title)}</h2><p class="profile-freshness">${syncText(title)}</p>${fields.map(f=>`<div class="field" data-profile-field="${esc(f.key)}"><span>${esc(f.label)}</span><strong>${esc(profile?.fields[f.key]??'—')}</strong></div>`).join('')}</section>`).join('')||'<p class="empty">暂无可展示的账号资料</p>';
 };
@@ -114,7 +115,7 @@ function renderCompanyResults(){
   const cards=users.map(user=>{
     const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code],['UnionID',user.unionids?.join('、')||'—']];
     if(user.externalIds?.length)fields.push(['企微外部联系人 ID',user.externalIds.join('、')]);
-    const status=user.currentBinding?`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state" aria-label="已关联，查看说明，EC账号 ${esc(user.customerId)}">已关联 <span aria-hidden="true">ⓘ</span></button>`:`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${ReportModel.bindingIdentity(customer)?'':'disabled'}>关联当前客户</button>`;
+    const status=user.currentBinding?`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state ${user.currentBinding.status}" aria-label="${associationLabel(user.currentBinding.status)}，EC账号 ${esc(user.customerId)}">${associationLabel(user.currentBinding.status)}</button>`:`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${ReportModel.bindingIdentity(customer)?'':'disabled'}>关联当前客户</button>`;
     return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
   }).join('');
   el.innerHTML=cards?summary+cards:'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
@@ -139,13 +140,13 @@ render=function(){
   window.mountDemoButtons?.(screen);
   screen.scrollTop=scrollTop;
 };
+function showExistingBinding(customerId,personId){
+  openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong><p>${esc(personLabel(personId))} 已关联 EC 账号 ${esc(customerId)}。<br>更换销售也不能重复关联。</p><button type="button" data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
+}
 function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
   if(!user||!record||mobilePending)return;
-  if(user.currentBinding){
-    openSheet('已关联',`<div class="duplicate-info"><strong role="alert">${ReportModel.duplicateMessage}</strong><p>${esc(personLabel(selected))} 与 EC 账号 ${esc(user.customerId)} 已建立关联。更换销售或关联方式，均不能重复提交。</p><button data-zq-button="primary" class="wide" onclick="closeSheet()">我知道了</button></div>`);
-    return;
-  }
+  if(user.currentBinding)return showExistingBinding(user.customerId,selected);
   const current=serverState.people.find(c=>c.id===selected);
   if(!ReportModel.bindingIdentity(current)){toast('缺少客户身份信息，请同步企微外部联系人后重试');return;}
   openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(selected)}" onsubmit="event.preventDefault();bindDirectoryUser(this)"><p>将当前企微客户【${esc(personLabel(selected))}】关联到EC账号【${esc(user.customerId)}】。<br>公司：${esc(directoryCompany(user)?.name)}${current.unionid?'':`<br>企微外部联系人 ID　${esc(current.externalId)}`}</p><label for="binding-remark">绑定备注 <span>（选填）</span></label><textarea id="binding-remark" name="remark" rows="3" maxlength="200" placeholder="填写关联原因或客户说明，最多200字"></textarea><div class="directory-confirm-actions"><button type="button" data-zq-button onclick="closeSheet()">取消</button><button type="submit" id="directory-bind-confirm" data-zq-button="primary">确认</button></div></form>`);
@@ -156,20 +157,27 @@ async function bindDirectoryUser(form){
   const sales=serverState.bindingSalesUsers.find(s=>s.userId===sessionSalesId),customer=serverState.people.find(item=>item.id===person);
   const sheet=document.getElementById('sheet');
   const buttons=sheet.querySelectorAll('button');
+  let duplicate=false;
   sheet.setAttribute('aria-busy','true');
   buttons.forEach(button=>button.disabled=true);
   try{
     const result=await mobileAction({action:'bind-login',id,person,sessionSalesId,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
     if(!result){
-      const message=document.getElementById('toast').textContent;
-      if(message===ReportModel.duplicateMessage){closeSheet();await refreshState();toast(message);}
-      return;
+      duplicate=document.getElementById('toast').textContent===ReportModel.duplicateMessage;
+      if(!duplicate)return;
     }
   }finally{
     sheet.removeAttribute('aria-busy');
     buttons.forEach(button=>button.disabled=false);
   }
   closeSheet();
+  if(duplicate){
+    document.getElementById('toast').hidden=true;
+    const code=serverState.directory.users.find(u=>u.id===id)?.customerId;
+    await refreshState();
+    showExistingBinding(code,person);
+    return;
+  }
   document.getElementById('screen').focus({preventScroll:true});
   toast('关联成功');
 }

@@ -38,9 +38,9 @@ body{min-height:0}
 
 .detail-group .field{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(72px,1fr);gap:12px}.detail-group .field span,.detail-group .field strong{max-width:none;min-width:0;overflow-wrap:anywhere}
 
-.sheet-overlay:has(.directory-confirm){align-items:center;padding:16px}
-.sheet:has(.directory-confirm){width:min(100%,340px);border-radius:12px}
-.sheet:has(.directory-confirm) .sheet-handle{display:none}
+.sheet-overlay:has(.directory-confirm,.duplicate-info){align-items:center;padding:16px}
+.sheet:has(.directory-confirm,.duplicate-info){width:min(100%,340px);border-radius:12px}
+.sheet:has(.directory-confirm,.duplicate-info) .sheet-handle{display:none}
 .directory-confirm{padding-top:16px}
 .directory-confirm p{color:var(--text);font-size:14px;overflow-wrap:anywhere}
 .directory-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
@@ -53,7 +53,7 @@ body{min-height:0}
 
 .current-portrait .portrait-avatar{background:transparent;border-radius:0}.portrait-avatar img{display:block;width:100%;height:100%;object-fit:contain}.portrait-member-avatars{width:60px;height:41px;object-fit:contain}.current-portrait .portrait-tag-list:not(.expanded){flex-wrap:nowrap}.current-portrait .portrait-tag-list:not(.expanded) span{max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.current-portrait .portrait-tag-list.expanded{flex-direction:column;align-items:flex-start}.current-portrait .portrait-tag-list.expanded span{max-width:100%;overflow-wrap:anywhere}
 
-.profile-freshness{font-size:11px;line-height:1.6;color:#6e8291;margin:0;padding:0 16px 12px}.no-ec-account p{text-align:left;line-height:1.8}.company-person .directory-heading strong{font-size:14px}.company-person .directory-heading .tag{white-space:nowrap}
+.profile-freshness{font-size:11px;line-height:1.6;color:#6e8291;margin:0;padding:8px 14px 9px}.no-ec-account p{text-align:left;line-height:1.8}.company-person .directory-heading strong{font-size:14px}.company-person .directory-heading .tag{white-space:nowrap}
 
 .directory-confirm label{font-weight:500;color:#344553}
 .directory-confirm label span{font-weight:400;color:#718495}
@@ -65,4 +65,14 @@ body{min-height:0}
 .company-person .customer-link-action,.company-person .customer-link-state{font:500 13px/1.4 "PingFang SC",sans-serif;min-height:36px;padding:7px 12px;white-space:nowrap;border-radius:5px}
 .company-person .customer-link-action{background:#b95000;color:white;border:1px solid #b95000}
 .company-person .customer-link-state{background:#e9f5f0;color:#19624f;border:1px solid transparent}
-.company-person .customer-link-state span{margin-left:3px}.duplicate-info{padding:4px 0 10px}.duplicate-info strong{font-size:15px;color:#233d53}.duplicate-info p{color:#5b7286;line-height:1.7;margin:12px 0 22px}
+.company-person .customer-link-state.manual{color:#245b91;background:#eaf2fc}.duplicate-info{text-align:center;padding:14px 0 6px}.duplicate-info strong{font-size:15px;color:#233d53}.duplicate-info p{color:#5b7286;line-height:1.7;margin:12px 0 22px}
+
+.profile-freshness .freshness-line{display:flex;align-items:flex-start;gap:6px;line-height:1.65;color:#526d84}
+.profile-freshness .freshness-line+.freshness-line{margin-top:5px}
+.profile-freshness .freshness-mark{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 13px;margin-top:2px;border:1px solid #768fa5;border-radius:50%;color:#486980;font:600 10px/1 Arial,sans-serif}
+.sheet-overlay:has(.duplicate-info){justify-content:center}
+.sheet:has(.duplicate-info){scrollbar-gutter:auto}
+.mobile-page .sheet:has(.duplicate-info) .sheet-title{background:#fff;border:0;justify-content:center;position:relative;padding:18px 40px 0}
+.sheet:has(.duplicate-info) .sheet-title .close{position:absolute;right:8px;top:8px}
+.company-person .directory-heading{flex-wrap:wrap;row-gap:6px}
+@media(max-width:360px){.company-person .customer-link-state{font-size:12px;padding:7px 6px}}

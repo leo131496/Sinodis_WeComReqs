@@ -18,7 +18,7 @@
 @media(max-width:1150px){.relation-toolbar{align-items:flex-start}.relation-tools{justify-content:flex-start}}
 @media(max-width:700px){.relation-tools{width:100%;margin-left:0}.relation-tools input{width:100%;order:-1}.relation-tools select{flex:1;min-width:0}}
 
-#login-history-list table{min-width:1540px}#login-history-list th,#login-history-list td{white-space:nowrap}#login-binding-error{color:#ad4a3c;min-height:20px}
+#login-history-list th,#login-history-list td{white-space:nowrap}#login-binding-error{color:#ad4a3c;min-height:20px}
 #login-history-list th,#login-history-list td{padding:9px 10px;height:44px}#login-history-list th:last-child,#login-history-list td:last-child{position:sticky;right:0;background:white;box-shadow:-1px 0 0 #e6edf2;text-align:center;min-width:64px}#login-history-list th:last-child{background:#f4f7fa}#login-history-list .relation-action{min-height:30px;padding:3px 8px}
 
 .report-filters.company-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -59,17 +59,17 @@
 .binding-admin-tools select{font-size:12px;height:36px;padding:6px 10px}
 #login-history-list .binding-detail-link{font:inherit;color:#24638b;background:none;border:0;padding:4px 0;min-height:26px}
 .binding-detail-link:hover{text-decoration:underline}
-#login-history-list table{min-width:1450px}
+
 #login-history-list th,#login-history-list td{padding:9px 8px}
 .relation-confirm dt{flex-shrink:0}
 .relation-confirm dd{white-space:pre-wrap}
 
 #login-history-list .table-wrap{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#99b1c3 #edf2f7}
-#login-history-list table{min-width:1900px;border-spacing:0}
-#login-history-list :is(td,th){padding:9px 13px;line-height:1.6}
+#login-history-list table{width:max-content;min-width:100%;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
+#login-history-list :is(td,th){padding:9px 15px;text-align:left;vertical-align:middle;height:46px;white-space:nowrap;line-height:1.5}
 #login-history-list :is(th,td):first-child{position:sticky;left:0;z-index:1;background:white;box-shadow:1px 0 #dde6ec}
 #login-history-list th:first-child{background:#f4f7fa}
-#login-history-list td small{display:block;line-height:1.5;font-size:12px;color:#59728a;margin-top:3px}
+
 #login-history-list td .binding-detail-link{padding:0;min-height:0;font-weight:500}
 #login-history-list .binding-note-cell{display:block;max-width:176px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #login-history-list th:last-child,#login-history-list td:last-child{z-index:2}
@@ -97,8 +97,11 @@
 #task-list .task-category-help{background:#f1f6fb;color:#35546c;font-size:13px;line-height:1.7}
 #task-list #report-environment{min-width:115px}
 
-#login-history-list .table-wrap{scroll-snap-type:x proximity}
-#login-history-list th{scroll-snap-align:start;scroll-margin-left:130px}
-#login-history-list :is(th,td):nth-child(2){min-width:150px}
+#login-history-list .table-wrap{scroll-padding-inline:142px 76px;overscroll-behavior-x:contain}
+#login-history-list td:first-child{font-weight:500;color:#254a66}
+#login-history-list :is(td,th):last-child{text-align:center}
+#login-history-list tbody tr:hover td{background:#f1f7fc}
+#login-history-list td .binding-note-cell{max-width:none;overflow:visible}
+@media(max-width:560px){#login-history-list :is(th,td):first-child{position:static}}
 #login-history-list th:last-child,#login-history-list td:last-child{box-shadow:-6px 0 10px -7px #718395;min-width:70px}
 #login-history-list td .binding-note-cell{white-space:nowrap}
