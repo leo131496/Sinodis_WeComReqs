@@ -80,16 +80,15 @@ body:has(#dialog.customer-picker[open]){overflow:hidden}
 #dialog.customer-picker #dialog-title{font-weight:600;font-size:18px;flex-shrink:0}
 #dialog.customer-picker #dialog-content{padding:0 24px 16px}
 .customer-picker .customer-filters,.customer-paging,.customer-actions,#customer-pages{display:flex;align-items:center;gap:12px}
-#dialog.customer-picker>header .icon-btn{margin-left:auto}
+#dialog.customer-picker>header .icon-btn{display:none}
 #dialog.customer-picker :is(button:not(.icon-btn),input[type=search],select){color:#334960;border:1px solid #d6e0eb;background:#fff;border-radius:4px;font:inherit;height:36px;min-height:0;padding:0 12px}
 #dialog.customer-picker button:not(:disabled):hover{border-color:#f99b80;color:#ed623b}
 .customer-picker .customer-filters{padding:6px 0 22px;gap:16px;flex-wrap:wrap}
 #customer-kind{width:154px}
-#customer-value,#customer-status{min-width:132px;max-width:240px}
+#customer-value{min-width:132px;max-width:240px}
 #customer-dates:not([hidden]){display:flex;align-items:center;gap:8px;max-width:100%}
 #customer-dates input{min-width:0;height:36px;border:1px solid #d6e0eb;border-radius:4px;padding:0 8px;color:#334960;font:inherit}
 #customer-dates span{color:#77899b}
-#dialog.customer-picker #customer-more[aria-expanded=true]{color:#e65c36;background:#fff4f0;border-color:#ffc6b5}
 @supports (appearance:base-select){
  #customer-kind,#customer-kind::picker(select){appearance:base-select}
  #dialog.customer-picker #customer-kind{align-items:center;line-height:1.4}
@@ -107,8 +106,6 @@ body:has(#dialog.customer-picker[open]){overflow:hidden}
 .customer-query::after{content:'';position:absolute;width:5px;top:23px;left:24px;border-top:1px solid #aebed1;transform:rotate(45deg);pointer-events:none}
 #dialog.customer-picker #customer-search{width:255px;max-width:100%;padding-left:36px}
 #customer-search::placeholder{color:#b3c1d2}
-#dialog.customer-picker #customer-more{margin-left:auto;width:36px;padding:8px;display:grid;place-items:center}
-#customer-more svg{width:18px;height:18px}
 .customer-scroll{max-height:clamp(150px,calc(91dvh - 268px),601px);overflow:auto;overscroll-behavior:contain}
 #customer-form table{border-collapse:separate;border-spacing:0;width:100%;min-width:990px;font-size:14px}
 #customer-form :is(th,td){padding:7px 16px;border:0;border-bottom:1px solid #ebf1f7;height:55px;white-space:nowrap;font-weight:400;text-align:left;line-height:1.45;color:#30455e}
@@ -149,7 +146,7 @@ body:has(#dialog.customer-picker[open]){overflow:hidden}
 @media(max-width:560px){
  .customer-query{order:3;flex-basis:100%}
  #customer-kind{flex:1;min-width:132px}
- #customer-value,#customer-status{min-width:110px;flex:1}
+ #customer-value{min-width:110px;flex:1}
  #customer-dates{order:2;flex-basis:100%}
  #customer-dates input{flex:1}
  #customer-pages{width:100%;justify-content:center}

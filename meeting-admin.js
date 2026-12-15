@@ -83,9 +83,7 @@ function openCustomerBinding(id){
    <div id="customer-dates" hidden>
     <input type="date" id="customer-from" aria-label="添加开始日期"><span>至</span><input type="date" id="customer-to" aria-label="添加结束日期">
    </div>
-   <select id="customer-status" hidden aria-label="流失状态"><option value="">全部流失状态</option><option value="active">未流失</option><option value="lost">已流失</option></select>
    <label class="customer-query"><input id="customer-search" type="search" autocomplete="off" aria-label="搜索企微客户信息或添加人" placeholder="请搜索企微客户信息/添加人"></label>
-   <button type="button" id="customer-more" aria-label="筛选流失状态" aria-expanded="false" aria-controls="customer-status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2 4h16M2 10h16M2 16h16"/><g fill="white"><circle cx="6" cy="4" r="1.6"/><circle cx="14" cy="10" r="1.6"/><circle cx="8" cy="16" r="1.6"/></g></svg></button>
   </div>
   <div class="customer-scroll"><table aria-label="企微客户列表"><thead><tr>${columns.map(name=>'<th scope="col">'+name+'</th>').join('')}</tr></thead><tbody id="customer-list"></tbody></table></div>
   <div class="customer-paging"><span id="customer-count" aria-live="polite"></span><label>每页 <select id="customer-limit" aria-label="每页记录数"><option>10</option><option selected>20</option><option>50</option></select> 条记录</label><nav id="customer-pages" aria-label="客户列表分页"></nav></div>
@@ -93,10 +91,9 @@ function openCustomerBinding(id){
    <button type="button" id="customer-cancel">取消</button><button id="customer-confirm" type="submit" disabled>确认绑定</button>
   </div></form>`);
  const form=$('customer-form'),list=$('customer-list'),confirm=$('customer-confirm'),error=$('customer-error');
- const search=$('customer-search'),kind=$('customer-kind'),status=$('customer-status'),pager=$('customer-pages');
- const value=$('customer-value'),more=$('customer-more'),dates=$('customer-dates');
+ const search=$('customer-search'),kind=$('customer-kind'),pager=$('customer-pages');
+ const value=$('customer-value'),dates=$('customer-dates');
  const from=$('customer-from'),to=$('customer-to');
- const closeButton=dialog.querySelector('header button.icon-btn');
  let selected=null,busy=false,current=1,shown=[];
  const preventBusyClose=e=>{if(busy)e.preventDefault();};
  const leave=()=>{if(dialog.open)dialog.close();};
@@ -106,7 +103,6 @@ function openCustomerBinding(id){
    dialog.removeEventListener('cancel',preventBusyClose);
    window.removeEventListener('hashchange',leave);
    dialog.classList.remove('customer-picker');
-   closeButton.disabled=false;
    form.remove();
  },{once:true});
  const accountRows=new Set(data.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
@@ -140,7 +136,7 @@ function openCustomerBinding(id){
      if(kind.value==='source'&&value.value&&c.source!==value.value)continue;
      if(kind.value==='adder'&&value.value&&c.salesUserId!==value.value)continue;
      if(kind.value==='time'&&((from.value&&c.addedDay<from.value)||(to.value&&c.addedDay>to.value)))continue;
-     if(status.value&&status.value!==(c.lost?'lost':'active'))continue;
+     if(kind.value==='status'&&value.value&&value.value!==(c.lost?'lost':'active'))continue;
      if(!terms.every(q=>textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q)))continue;
      const key=ReportModel.bindingIdentity(c);
      if(!key)continue;
@@ -167,33 +163,25 @@ function openCustomerBinding(id){
    selection();
    if(from.value&&to.value&&from.value>to.value)error.textContent='添加开始日期不能晚于结束日期。';
  }
- function setStatusVisible(show){
-   status.hidden=!show;
-   more.setAttribute('aria-expanded',String(show));
-   if(!show)status.value='';
- }
  kind.onchange=()=>{
-   const labels={gender:'全部性别',source:'全部来源',adder:'全部添加人'};
+   const labels={gender:'全部性别',source:'全部来源',adder:'全部添加人',status:'请选择流失状态'};
    value.hidden=!labels[kind.value];
    if(!value.hidden){
-     const entries=kind.value==='gender'?['男','女','未知'].map(g=>[g,g]):
-       contacts.map(c=>kind.value==='source'?[c.source,c.source]:[c.salesUserId,c.salesUserName]);
+     const entries={
+       gender:()=>['男','女','未知'].map(g=>[g,g]),
+       source:()=>contacts.map(c=>[c.source,c.source]),
+       adder:()=>contacts.map(c=>[c.salesUserId,c.salesUserName]),
+       status:()=>[['active','未流失'],['lost','已流失']]
+     };
      value.setAttribute('aria-label',kind.selectedOptions[0].textContent);
      value.replaceChildren(new Option(labels[kind.value],''));
-     for(const [id,label] of new Map(entries))value.add(new Option(label,id));
+     for(const [id,label] of new Map(entries[kind.value]()))value.add(new Option(label,id));
    }
    dates.hidden=kind.value!=='time';
    from.value=to.value='';
-   setStatusVisible(kind.value==='status');
    filter();
  };
- more.onclick=()=>{
-   if(kind.value==='status'){kind.value='';kind.onchange();return;}
-   setStatusVisible(status.hidden);
-   filter();
-   if(!status.hidden)status.focus();
- };
- search.oninput=value.onchange=status.onchange=from.onchange=to.onchange=$('customer-limit').onchange=()=>filter();
+ search.oninput=value.onchange=from.onchange=to.onchange=$('customer-limit').onchange=()=>filter();
  pager.onclick=e=>{const b=e.target.closest('button[data-page]');if(!b||b.disabled)return;current=Number(b.dataset.page);filter(false);};
  $('customer-cancel').onclick=closeDialog;
  function choose(tr){
@@ -211,7 +199,7 @@ function openCustomerBinding(id){
  form.onsubmit=async e=>{
    e.preventDefault();
    if(busy||confirm.disabled||!selected||!canManageBindings())return;
-   busy=true;confirm.disabled=true;closeButton.disabled=true;form.inert=true;
+   busy=true;confirm.disabled=true;form.inert=true;
    const contact=selected;
    const body={action:'bind-customer',actor:currentAdminRole,id,contactKey:contact.key,bindingVersion:record.bindingVersion};
    try{
@@ -220,7 +208,7 @@ function openCustomerBinding(id){
      const wrap=$('login-history-list')?.querySelector('.table-wrap');
      if(wrap){wrap.scrollLeft=scrollX;wrap.scrollTop=scrollY;}
      toast('绑定成功，企微客户为'+contact.name+'，绑定销售为'+contact.salesUserName+'。');
-   }catch(err){busy=false;closeButton.disabled=false;form.inert=false;confirm.disabled=!selected;error.textContent=err.message;}
+   }catch(err){busy=false;form.inert=false;confirm.disabled=!selected;error.textContent=err.message;}
  };
  filter();
  search.focus({preventScroll:true});
