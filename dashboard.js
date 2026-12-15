@@ -9,7 +9,7 @@ function reportRoute(){
 }
 function reportHref(taskId,companyId){return '#tasks'+(taskId?'/'+encodeURIComponent(taskId):'')+(companyId?'/companies/'+encodeURIComponent(companyId):'');}
 function goReportList(){location.hash='tasks';if(data)render();}
-function reportFilter(){const key=location.hash||'#tasks';if(!reportFilters.has(key))reportFilters.set(key,{keyword:'',status:'',customerCode:'',salesUserId:'',salesUserName:'',owner:'',customerStatus:'',companyStatus:'',channel:'',region:'',environment:'',messageType:'',from:'',to:'',page:1,pageSize:10,...(key==='#relations'?{scope:'legacy'}:{})});return reportFilters.get(key);}
+function reportFilter(){const key=location.hash||'#tasks';if(!reportFilters.has(key))reportFilters.set(key,{keyword:'',status:'',customerCode:'',salesUserId:'',salesUserName:'',owner:'',customerStatus:'',companyStatus:'',channel:'',role:'',salesOffice:'',environment:'',messageType:'',from:'',to:'',page:1,pageSize:10,...(key==='#relations'?{scope:'legacy'}:{})});return reportFilters.get(key);}
 function companyFilterForm(){
   const f=reportFilter(),companies=ReportModel.taskCompanies(reportContext().task);
   const fields=[['owner','归属人','report-owner'],['customerStatus','客户状态','report-customer-status'],['companyStatus','公司状态','report-company-status'],['channel','客户渠道','report-channel']];
@@ -25,7 +25,7 @@ function filterForm(kind){
   return `<form class="report-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>${kind==='tasks'?'群发任务 / 内容':'姓名 / 手机号码 / 邮箱 / ID'}<input id="report-keyword" type="search" placeholder="${kind==='tasks'?'搜索任务名称或群发内容':'搜索用户信息'}" value="${esc(f.keyword)}"></label><label>${kind==='tasks'?'发送状态':'是否发送'}<select id="report-status"><option value="">全部状态</option>${Object.entries(statuses).map(([key,label])=>`<option value="${key}" ${f.status===key?'selected':''}>${label}</option>`).join('')}</select></label>${kind==='tasks'?`<label>任务分类<select id="report-environment"><option value="">全部任务</option>${['正式_促销','测试-促销','-'].map(v=>`<option value="${v}" ${f.environment===v?'selected':''}>${v}</option>`).join('')}</select></label><label>群发类型<select id="report-message-type"><option value="">全部类型</option>${['趋势报告','促销活动','客户关怀','产品资讯','未分类'].map(t=>`<option ${f.messageType===t?'selected':''}>${t}</option>`).join('')}</select></label><label>发送时间<div class="report-date-range"><input id="report-from" type="date" aria-label="开始日期" value="${f.from}"><span>至</span><input id="report-to" type="date" aria-label="结束日期" value="${f.to}"></div></label>`:''}<div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form>`;
 }
 function readReportFilters(){
-  return {keyword:$('report-keyword')?.value.trim()||'',status:$('report-status')?.value||'',customerCode:$('report-company-code')?.value.trim()||'',salesUserId:$('report-sales-user-id')?.value.trim()||'',salesUserName:$('report-sales-user-name')?.value.trim()||'',owner:$('report-owner')?.value||'',customerStatus:$('report-customer-status')?.value||'',companyStatus:$('report-company-status')?.value||'',channel:$('report-channel')?.value||'',region:$('report-region')?.value||'',environment:$('report-environment')?.value||'',messageType:$('report-message-type')?.value||'',from:$('report-from')?.value||'',to:$('report-to')?.value||''};
+  return {keyword:$('report-keyword')?.value.trim()||'',status:$('report-status')?.value||'',customerCode:$('report-company-code')?.value.trim()||'',salesUserId:$('report-sales-user-id')?.value.trim()||'',salesUserName:$('report-sales-user-name')?.value.trim()||'',owner:$('report-owner')?.value||'',customerStatus:$('report-customer-status')?.value||'',companyStatus:$('report-company-status')?.value||'',channel:$('report-channel')?.value||'',role:$('report-role')?.value||'',salesOffice:$('report-sales-office')?.value||'',environment:$('report-environment')?.value||'',messageType:$('report-message-type')?.value||'',from:$('report-from')?.value||'',to:$('report-to')?.value||''};
 }
 function invalidReportDates(f){return Boolean(f.from&&f.to&&f.from>f.to);}
 function applyReportFilters(){
@@ -33,7 +33,7 @@ function applyReportFilters(){
   if(invalidReportDates(f)){$('report-error').textContent='开始日期不能晚于结束日期。';return false;}
   Object.assign(reportFilter(),f,{page:1});render();return true;
 }
-function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',customerCode:'',salesUserId:'',salesUserName:'',owner:'',customerStatus:'',companyStatus:'',channel:'',region:'',environment:'',messageType:'',from:'',to:'',page:1,...(location.hash==='#relations'?{scope:'legacy'}:{})});render();}
+function clearReportFilters(){Object.assign(reportFilter(),{keyword:'',status:'',customerCode:'',salesUserId:'',salesUserName:'',owner:'',customerStatus:'',companyStatus:'',channel:'',role:'',salesOffice:'',environment:'',messageType:'',from:'',to:'',page:1,...(location.hash==='#relations'?{scope:'legacy'}:{})});render();}
 function visibleTasks(f=reportFilter()){return data.reporting.tasks.filter(t=>{const date=t.ledger.sendTime?new Date(new Date(t.ledger.sendTime).getTime()+8*3600000).toISOString().slice(0,10):'';return textMatches([t.name,t.message,t.id],f.keyword)&&(!f.status||t.ledger.status===f.status)&&(!f.environment||ReportModel.taskCategory(t.name)===f.environment)&&(!f.messageType||(t.messageType||'未分类')===f.messageType)&&(!f.from||(date&&date>=f.from))&&(!f.to||(date&&date<=f.to));}).sort((a,b)=>b.time.localeCompare(a.time));}
 function visibleRecords(records,kind,f=reportFilter()){
   return records.filter(r=>(kind!=='companies'||ReportModel.hasCompanyCode(r)&&textMatches([r.code],f.customerCode)&&['owner','customerStatus','companyStatus','channel'].every(key=>!f[key]||(key==='owner'?r.taskOwners?.includes(f[key]):r[key]===f[key])))&&(!f.status||(f.status==='sent'?r.sent:f.status==='unsent'?!r.sent:r.delivery===f.status))&&textMatches(kind==='companies'?[r.name]:[r.name,r.phone,r.email,r.uid,...r.customerIds],f.keyword));
@@ -46,7 +46,7 @@ function pagination(total){
 }
 function setReportPage(page){reportFilter().page=page;render();document.querySelector('.report-pagination [aria-current=page]')?.focus({preventScroll:true});}
 function setReportPageSize(value){if(![5,10,20,50].includes(Number(value)))return;Object.assign(reportFilter(),{page:1,pageSize:Number(value)});render();$('report-page-size').focus({preventScroll:true});}
-function hasReportFilters(f){return ['keyword','status','customerCode','salesUserId','salesUserName','owner','customerStatus','companyStatus','channel','region','environment','messageType','from','to'].some(key=>Boolean(f[key]));}
+function hasReportFilters(f){return ['keyword','status','customerCode','salesUserId','salesUserName','owner','customerStatus','companyStatus','channel','role','salesOffice','environment','messageType','from','to'].some(key=>Boolean(f[key]));}
 function exportScopeText(f,count){return `${hasReportFilters(f)?'当前筛选结果':'全部数据'} · ${count} 条`;}
 function panelHeading(title,count,tools=''){
   const f=reportFilter();
@@ -153,11 +153,40 @@ function confirmRelationAction(id,unlink){
 document.addEventListener('click',event=>{const button=event.target.closest('[data-relation-id]');if(button)confirmRelationAction(button.dataset.relationId,button.dataset.relationAction==='unbind');});
 const loginBindingLabels={automatic:'自动关联',manual:'人工关联'};
 function visibleLoginHistory(f=reportFilter()){
-  return data.directory.users.map(user=>({user,record:data.directory.records.find(r=>r.id===user.id),company:data.reporting.companies.find(c=>c.id===user.companyId)})).filter(({user,record,company})=>record&&(!f.status||bindingState(record)===f.status)&&(!f.channel||user.customerChannel===f.channel)&&(!f.region||company?.region===f.region)&&textMatches([record.salesUserId],f.salesUserId||'')&&textMatches([record.salesUserName],f.salesUserName||'')&&textMatches(relationshipValues({user,record,company}),f.keyword)).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
+  const records=new Map(data.directory.records.map(r=>[r.id,r]));
+  const companies=new Map(data.reporting.companies.map(company=>[company.id,{company,sales:relationshipSales(company)}]));
+  return data.directory.users.map(user=>({user,record:records.get(user.id),...companies.get(user.companyId)}))
+    .filter(row=>{
+      const {user,record,sales}=row;
+      return record&&(!f.status||bindingState(record)===f.status)
+        &&(!f.channel||user.customerChannel===f.channel)&&(!f.role||user.role===f.role)
+        &&(!f.salesOffice||sales?.salesOffice===f.salesOffice)
+        &&textMatches([record.salesUserId],f.salesUserId||'')&&textMatches([record.salesUserName],f.salesUserName||'')
+        &&(!f.keyword||textMatches(relationshipValues(row),f.keyword));
+    }).sort((a,b)=>Number(originalRelation(b.user))-Number(originalRelation(a.user)));
 }
 function loginHistoryPage(){
- const rows=visibleLoginHistory(),f=reportFilter();
- return `<nav class="report-breadcrumb"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong>尊享购绑定关系</strong></nav><section class="panel report-data" id="login-history-list">${panelHeading('尊享购绑定关系',rows.length,bindingAdminTools())}<form class="report-filters binding-history-filters" onsubmit="event.preventDefault();applyReportFilters()"><label>客户 / 账号 / 公司<input id="report-keyword" type="search" placeholder="昵称、手机号、公司、账号或身份 ID" value="${esc(f.keyword)}"></label><label>企微销售用户ID<input id="report-sales-user-id" type="search" placeholder="输入销售用户ID" value="${esc(f.salesUserId||'')}"></label><label>企微销售用户名称<input id="report-sales-user-name" type="search" placeholder="输入销售用户名称" value="${esc(f.salesUserName||'')}"></label><label>绑定类型<select id="report-status"><option value="">全部类型</option>${Object.entries({...loginBindingLabels,pending:"未关联",unbound:"已解绑"}).map(([v,l])=>`<option value="${v}" ${f.status===v?'selected':''}>${l}</option>`).join('')}</select></label><label>客户渠道<select id="report-channel"><option value="">全部渠道</option>${[...new Set(data.directory.users.map(u=>u.customerChannel).filter(Boolean))].map(v=>`<option ${f.channel===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Region<select id="report-region"><option value="">全部区域</option>${[...new Set(data.reporting.companies.map(c=>c.region).filter(Boolean))].map(v=>`<option ${f.region===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label><div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div><p id="report-error" role="alert"></p></form><div class="report-table-note">点击客户昵称查看资料，点击「绑定」选择企微成员。左右滚动可查看全部字段。</div>${table([...relationshipFields,'操作'],pagedRows(rows).map(relationshipRow),'未找到符合条件的绑定关系。')}${pagination(rows.length)}</section>`;
+ const all=visibleLoginHistory({}),rows=visibleLoginHistory(),f=reportFilter();
+ const choice=(id,label,empty,selected,values)=>{
+   const options=[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+   return `<label>${label}<select id="${id}"><option value="">${empty}</option>${options.map(v=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+ };
+ return `<nav class="report-breadcrumb"><span>市场线索</span><span>/</span><span>外部数据源</span><span>/</span><strong>尊享购绑定关系</strong></nav>
+ <section class="panel report-data" id="login-history-list">
+ ${panelHeading('尊享购绑定关系',rows.length)}
+ <form class="report-filters binding-history-filters" onsubmit="event.preventDefault();applyReportFilters()">
+   <label>客户 / 账号 / 公司<input id="report-keyword" type="search" placeholder="昵称、手机号、公司、账号或身份 ID" value="${esc(f.keyword)}"></label>
+   <label>企微销售用户ID<input id="report-sales-user-id" type="search" placeholder="输入销售用户ID" value="${esc(f.salesUserId||'')}"></label>
+   <label>企微销售用户名称<input id="report-sales-user-name" type="search" placeholder="输入销售用户名称" value="${esc(f.salesUserName||'')}"></label>
+   <label>绑定类型<select id="report-status"><option value="">全部类型</option>${Object.entries({...loginBindingLabels,pending:"未关联",unbound:"已解绑"}).map(([v,l])=>`<option value="${v}" ${f.status===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   ${choice('report-role','角色','全部角色',f.role,all.map(row=>row.user.role))}
+   ${choice('report-channel','客户渠道','全部渠道',f.channel,all.map(row=>row.user.customerChannel))}
+   ${choice('report-sales-office','销售 Office','全部销售 Office',f.salesOffice,all.map(row=>row.sales?.salesOffice))}
+   <div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div>
+   <p id="report-error" role="alert"></p>
+ </form>
+ <div class="report-table-note">点击客户昵称查看资料，点击该行的「绑定」选择企微成员。</div>
+ ${table([...relationshipFields,'操作'],pagedRows(rows).map(relationshipRow),'未找到符合条件的绑定关系。')}${pagination(rows.length)}</section>`;
 }
 function confirmLoginBinding(id){
   const user=data.directory.users.find(u=>u.id===id),record=data.directory.records.find(r=>r.id===id);
@@ -178,7 +207,7 @@ function dashboardPage(){
   for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(fieldsActive?'field-settings':historyActive?'login-history':bindingActive?'binding-dashboard':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
   if(bindingActive){$('page-title').textContent='绑定情况看板';$('crumb').textContent='绑定情况看板';$('page-desc').hidden=false;$('page-desc').textContent='按 Customer Code 查看已绑定公司数量和绑定率，分别统计全部、自动及人工关联。';return bindingDashboardPage();}
   if(fieldsActive){$('page-title').textContent='字段设置';$('crumb').textContent='字段设置 / 账号资料';$('page-desc').hidden=false;$('page-desc').textContent='自动同步市场线索字段，设置各字段是否在企微侧边栏显示。';return fieldSettingsPage();}
-  if(historyActive){$('page-title').textContent='尊享购绑定关系';$('crumb').textContent='市场线索 / 外部数据源 / 尊享购绑定关系';$('page-desc').hidden=false;$('page-desc').textContent='销售主管和 IT Admin 可新增绑定，也可逐条解除人工关联。';return loginHistoryPage();}
+  if(historyActive){$('page-title').textContent='尊享购绑定关系';$('crumb').textContent='市场线索 / 外部数据源 / 尊享购绑定关系';$('page-desc').hidden=false;$('page-desc').textContent='销售主管和 IT Admin 可在对应记录上绑定成员或解除人工关联。';return loginHistoryPage();}
   const {taskId,companyId,task,company}=reportContext();
   const title=companyId?'用户明细':taskId?'群发任务详情':'群发数据看板';$('page-title').textContent=title;$('crumb').textContent=title;
   $('page-desc').hidden=Boolean(taskId&&!companyId);$('page-desc').textContent=companyId?'查看当前任务下每位用户的资料与发送结果。':taskId?'':'按群发任务查看内容、发送结果与公司覆盖情况。';

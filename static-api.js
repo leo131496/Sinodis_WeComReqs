@@ -977,11 +977,14 @@ const fieldDefinitions=[
 ].map(([key,label,group,type])=>({key,label,group,type,source:'市场线索'}));
 const demoSalesUser={userId:'wecom-sales-001',userName:'销售示例'};
 const bindingSalesUsers=[demoSalesUser,{userId:'wecom-sales-002',userName:'张敏'},{userId:'wecom-cs',userName:'CS通用账号'},{userId:'wecom-dc',userName:'DC通用账号'}];
+// Sample sales offices are independent of the company's geographic region.
+const memberOffices=['上海','杭州','上海','上海','广州','北京','南京','深圳'];
 const memberDepartments=['华东销售部','华东销售部','客户服务部','渠道管理部','华南销售部','华北销售部','华东销售部','华南销售部'];
 bindingSalesUsers.push(...['李晨','陈嘉','王宁','许然'].map((userName,i)=>({userName,userId:'wecom-sales-00'+(i+3)})));
-bindingSalesUsers.forEach((m,i)=>Object.assign(m,{department:memberDepartments[i],active:true}));
+bindingSalesUsers.forEach((m,i)=>Object.assign(m,{department:memberDepartments[i],salesOffice:memberOffices[i],active:true}));
 const companyAccessMessage='该公司不是你负责的，请重新输入';
 const companyAliases={'co-xinuo':'西诺迪斯','co-zhiqu':'致趣百川'};
+const demoContactRoles=['Admin','采购','Chef'];
 const demoCustomerCategories=['Bakery & Pastry store','Restaurant','Catering','Tea/Coffee store','OEM','EC','Hotel','Wholesaler'];
 const demoCustomerTypes=['Indirect','Direct'];
 const demoCustomerChannels=['DS','WS','KA','QSR','B2B'];
@@ -1354,9 +1357,18 @@ function latest(a){return state.events.filter(e=>e.account===a).sort((x,y)=>x.ti
 function relations(){const keys=new Set([...state.events,...state.bindings].map(e=>e.person+':'+e.account));return [...keys].map(key=>{const [p,a]=key.split(':'),logs=state.events.filter(e=>e.person===p&&e.account===a).sort((x,y)=>x.time.localeCompare(y.time)||x.id.localeCompare(y.id)),binding=state.bindings.find(b=>b.person===p&&b.account===a),current=latest(a)===p;return {person:p,account:a,code:account(a).code,company:account(a).company,unionid:person(p).unionid,login:logs.length>0,manual:!!binding,blocked:blocked(p,a),count:logs.length,first:logs[0]?.time||null,last:logs.at(-1)?.time||null,current,binding:binding||null}})}
 function view(){
   const userIndex=new Map(state.directory.users.map((user,index)=>[user.id,index]));
+  // Reuse known contact roles for the same EC account. Older samples only store them in task snapshots.
+  const roles=new Map();
+  for(const task of state.reporting.tasks)for(const company of task.ledger?.companies||[]){
+    for(const u of company.users)if(u.role&&u.unionid)for(const accountId of u.customerIds||[]){
+      const key=JSON.stringify([company.id,accountId,u.unionid]);
+      if(!roles.has(key))roles.set(key,u.role);
+    }
+  }
   const users=state.directory.users.map(user=>{
     const i=userIndex.get(user.sourceUserId)??userIndex.get(user.id);
-    return {customerCategory:demoCustomerCategories[i%demoCustomerCategories.length],
+    const role=roles.get(JSON.stringify([user.companyId,user.customerId,user.unionid]))||demoContactRoles[i%demoContactRoles.length];
+    return {role,customerCategory:demoCustomerCategories[i%demoCustomerCategories.length],
       customerType:demoCustomerTypes[i%demoCustomerTypes.length],
       customerChannel:demoCustomerChannels[Math.floor(i/3)%demoCustomerChannels.length],...user};
   });
@@ -1373,7 +1385,7 @@ function preview(b){if(!['short','long'].includes(b.mode))fail('请选择短期�
  const result={id:crypto.randomUUID(),revision:state.revision,time:new Date().toISOString(),mode:b.mode,codes,mapped,candidates:[...hits.values()],exceptions};snapshots.set(result.id,result);if(snapshots.size>100)snapshots.delete(snapshots.keys().next().value);return result}
 function action(b){const actor=b.actor;
  if(['search-companies','company-people'].includes(b.action))return companyDirectory(b);
- if(['bind-login','bind','link-lead'].includes(b.action)&&actor!=='企微销售')fail('请使用企微侧边栏或后台人工绑定入口',403);
+ if(['bind-login','bind','link-lead'].includes(b.action)&&actor!=='企微销售')fail('请在企微侧边栏或绑定关系的对应记录中操作',403);
  if(['unbind-login','unbind','unlink-lead'].includes(b.action)&&actor==='企微销售')fail('请在后台解除绑定',403);
  if(b.action==='profile-tags'){
   const customer=person(b.person);
