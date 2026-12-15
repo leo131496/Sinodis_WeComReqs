@@ -76,8 +76,8 @@ function summarize(){
    return `<div class="metric" data-metric="${key}"><h3>${label}</h3><div class="metric-value"><span><strong>${n}</strong> 家</span><b>${pct(n)}</b></div>
      <div class="track"><i style="width:${all?n/all*100:0}%"></i></div><small>公司绑定率　${n} / ${all} 家</small></div>`;
  }).join('');
- $('base-total').textContent='共 '+all+' 家公司';
- $('bars').innerHTML=[['automatic','var(--b)'],['manual','var(--c)'],['mixed','var(--a)'],['unbound','#96a6b7']].map(([key,color])=>{
+ $('base-total').textContent='已绑定 '+totals.users+' 家 / 共 '+all+' 家';
+ $('bars').innerHTML=[['automatic','var(--b)'],['manual','var(--c)'],['mixed','var(--a)']].map(([key,color])=>{
    const n=dataset.filter(c=>c.mode===key).length;
    return `<div class="bar" data-group="${key}"><span>${modes[key]}</span><div class="track"><i style="--color:${color};width:${all?n/all*100:0}%"></i></div><b>${n} 家</b><small>${pct(n)}</small></div>`;
  }).join('');

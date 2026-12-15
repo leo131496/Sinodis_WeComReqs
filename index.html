@@ -14,7 +14,7 @@
 @media(max-width:760px){.demo-header:has(#demo-session:not([hidden])) .demo-tabs{height:46px}.demo-header:has(#demo-session:not([hidden])){height:94px;flex-wrap:wrap}.demo-header:has(#demo-session:not([hidden]))+.demo-content{height:calc(100dvh - 94px)}#demo-session:not([hidden]){order:4;flex-basis:100%;margin:0 0 5px}#demo-session select{flex:1;min-width:0}}
 .demo-tab{white-space:nowrap}@media(max-width:760px){.demo-brand{display:none}.demo-tabs{position:static;transform:none;gap:0}}@media(max-width:416px){.demo-tab{min-width:0;padding:0 7px}.demo-header{padding:0 6px}.demo-reset{white-space:nowrap}}
 </style>
-<link rel="stylesheet" href="./demo-theme.css?v=80552c516f66"><script defer src="./demo-zq-runtime.js?v=80552c516f66"></script><script defer src="./demo-components.js?v=80552c516f66"></script></head>
+<link rel="stylesheet" href="./demo-theme.css?v=4163d07d8cc5"><script defer src="./demo-zq-runtime.js?v=4163d07d8cc5"></script><script defer src="./demo-components.js?v=4163d07d8cc5"></script></head>
 <body class="demo-page preview-page">
 <header class="demo-header">
   <div class="demo-brand">西诺迪斯<span>交互 Demo</span></div>
@@ -32,7 +32,7 @@
   <section class="demo-panel" id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden></section>
 </main>
 <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">重置演示数据</h2><p>恢复默认示例，清除当前演示中的关联操作、模拟登录和展示设置。</p><p id="reset-error" role="alert"></p><div class="actions"><button type="button" data-zq-button onclick="document.getElementById('reset-dialog').close()">取消</button><button type="button" id="reset-confirm" data-zq-button="primary" onclick="resetAllDemo()">确认重置</button></div></dialog>
-<script src="./report-model.js?v=80552c516f66"></script><script src="./static-api.js?v=80552c516f66"></script><script>
+<script src="./report-model.js?v=4163d07d8cc5"></script><script src="./static-api.js?v=4163d07d8cc5"></script><script>
 async function resetAllDemo(){
   const button=document.getElementById('reset-confirm');button.disabled=true;document.getElementById('reset-error').textContent='';
   try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})});const result=await response.json();if(!response.ok)throw Error(result.error);for(const frame of document.querySelectorAll('.demo-panel iframe'))frame.contentWindow.dispatchEvent(new Event('focus'));document.getElementById('reset-dialog').close();}
@@ -62,7 +62,7 @@ function showTab(name){
   let frame=panel.querySelector('iframe');
   if(!frame){
     frame=document.createElement('iframe');frame.id=active+'-frame';frame.title=({mobile:'手机端客户画像',admin:'营销后台',analysis:'企微分析看板'})[active];
-    const target=new URL('./'+active+'.html?v='+"80552c516f66",location.href),query=new URLSearchParams(location.search);
+    const target=new URL('./'+active+'.html?v='+"4163d07d8cc5",location.href),query=new URLSearchParams(location.search);
     if(active==='mobile'){
       target.searchParams.set('person',customerSelect.value);target.searchParams.set('sales',salesSelect.value);
       if(query.get('settings')==='1')target.searchParams.set('settings','1');

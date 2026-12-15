@@ -247,7 +247,7 @@ function confirmLoginBinding(id){
 }
 document.addEventListener('click',event=>{const button=event.target.closest('[data-login-id]');if(button)confirmLoginBinding(button.dataset.loginId);});
 function dashboardPage(){
-  if(location.hash==='#binding-dashboard'){location.replace('./analysis.html?v=80552c516f66');return '';}
+  if(location.hash==='#binding-dashboard'){location.replace('./analysis.html?v=4163d07d8cc5');return '';}
   document.querySelector('.analysis-link').hidden=window!==parent;
   if(/^#(?:relations|leads)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#tasks');
   if(location.hash.startsWith('#login-history/customers/'))history.replaceState(null,'','#login-history');
