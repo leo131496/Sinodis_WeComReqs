@@ -1146,8 +1146,47 @@ function previousCustomer(record){
   const contact=record.unionid&&state.reporting.contacts.find(c=>c.unionid===record.unionid);
   return {unionid:record.unionid||'',externalId:record.externalUserId||known?.externalId||contact?.externalId||'',corpId:record.corpId||'demo-corp',name:known?.name||contact?.name||record.customerName||''};
 }
-// Resolve a member assignment from the stored relationship or its original contact.
-function memberTarget(record,user){
+// The demo contact list models a separate follow relationship per customer and adder.
+// Its sample sources and dates are independent of historical message recipients.
+function wecomCustomerLinks(){
+  const customers=new Map();
+  for(const contact of [...state.people,...state.reporting.contacts]){
+    const key=reportModel.bindingIdentity(contact);
+    if(key&&!customers.has(key))customers.set(key,contact);
+  }
+  const historicAdders=new Map();
+  for(const r of state.directory.records){
+    const key=reportModel.bindingIdentity(r.lastCustomer||r);
+    const salesId=r.salesUserId||r.lastBinding?.salesUserId;
+    if(!key||!salesId)continue;
+    if(!historicAdders.has(key))historicAdders.set(key,new Set());
+    historicAdders.get(key).add(salesId);
+  }
+  const rows=[];
+  const sources=['扫描二维码','微信联系人','群聊','扫描企微活码'];
+  for(const [key,c] of customers){
+    const primary=bindingSalesUsers.find(m=>c.sender&&m.userName===c.sender)||demoSalesUser;
+    const adders=new Set([primary.userId]);
+    if(c.unionid==='ui-X')adders.add('wecom-sales-002');
+    if(c.unionid==='union_demo_c101')adders.add('wecom-cs');
+    if(c.id==='E'||c.id==='F')adders.add('wecom-dc');
+    for(const salesId of historicAdders.get(key)||[])adders.add(salesId);
+    for(const salesUserId of adders){
+      const sales=bindingSalesUsers.find(m=>m.userId===salesUserId);
+      if(!sales)continue;
+      const index=rows.length;
+      const lost=c.reachable===false||c.id==='Q';
+      rows.push({key:JSON.stringify([key,salesUserId]),name:c.name,personId:c.id,
+        unionid:c.unionid||'',externalId:c.externalId||'',corpId:c.corpId||'demo-corp',
+        salesUserId,salesUserName:sales.userName,active:sales.active&&!lost,lost,
+        channel:'默认渠道',source:sources[index%sources.length],
+        addedAt:new Date(Date.UTC(2026,11,15,7,25)-index*1476000).toISOString()});
+    }
+  }
+  return rows;
+}
+// Prefer the previous customer in the list. The administrator still selects a contact row.
+function suggestedCustomer(record,user){
   if(!user?.customerId||reportModel.isBound(record))return null;
   if(record.lastCustomer)return reportModel.bindingIdentity(record.lastCustomer)?record.lastCustomer:null;
   if(record.unboundAt||user.sourceUserId)return null;
@@ -1376,9 +1415,9 @@ function view(){
   const records=state.directory.records.map(r=>{
     // Only the predefined automatic login fixtures have a known example time without a write event.
     const sampleTime=automaticLoginExamples[r.id]&&r.bindingStatus==='automatic'?'2026-11-11T10:20:00+08:00':null;
-    return {...r,memberTarget:memberTarget(r,users[userIndex.get(r.id)]),boundAt:r.boundAt||(reportModel.isBound(r)?r.bindingUpdatedAt||r.modifiedAt||sampleTime:null)};
+    return {...r,suggestedCustomer:suggestedCustomer(r,users[userIndex.get(r.id)]),boundAt:r.boundAt||(reportModel.isBound(r)?r.bindingUpdatedAt||r.modifiedAt||sampleTime:null)};
   });
-  return {...state,directory:{...state.directory,users,records},currentSales:demoSalesUser,bindingSalesUsers,relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
+  return {...state,directory:{...state.directory,users,records},currentSales:demoSalesUser,bindingSalesUsers,customerLinks:wecomCustomerLinks(),relations:relations(),fieldDefinitions,accountProfiles:accountLeadProfiles(users),
     accounts:state.accounts.map(a=>({...a,lastPerson:latest(a.id),loginPeople:[...new Set(state.events.filter(e=>e.account===a.id).map(e=>e.person))]}))};
 }
 
@@ -1393,28 +1432,26 @@ function action(b){const actor=b.actor;
   if(b.revision!==state.revision)fail('客户资料已更新，请重新打开标签编辑',409);
   if(!Array.isArray(b.tags)||b.tags.length>12||b.tags.some(tag=>typeof tag!=='string'||!tag.trim()||tag.trim().length>128))fail('最多12个标签，每个标签1至128个字');
   customer.tags=[...new Set(b.tags.map(tag=>tag.trim()))];commit('更新客户标签',customer.id,'保存致趣标签',actor);
-}else if(b.action==='rebind-login'||b.action==='bind-row'){
+}else if(['bind-customer','admin-bind','bind-row','rebind-login'].includes(b.action)){
   if(!['销售主管','IT Admin'].includes(actor))fail('仅销售主管和IT Admin可在后台绑定',403);
-  const r=state.directory.records.find(r=>r.id===b.id),u=state.directory.users.find(u=>u.id===b.id);
-  if(!r||!u?.customerId)fail('账号记录不存在',404);
-  const sales=bindingSalesUsers.find(s=>s.userId===b.salesUserId&&s.active);
-  if(!sales)fail('请选择已激活的企微成员');
+  const r=state.directory.records.find(r=>r.id===b.id),user=state.directory.users.find(u=>u.id===b.id);
+  if(!r||!user?.customerId)fail('账号记录不存在',404);
   if(reportModel.isBound(r))fail(reportModel.duplicateMessage,409);
   if(b.bindingVersion!==r.bindingVersion)fail('记录有变更，请刷新后重试',409);
   if(b.action==='rebind-login'&&!r.unboundAt)fail('该记录尚未解绑');
-  const target=memberTarget(r,u);
-  if(!target)fail('无法确认当前客户，请选择企微客户后再绑定');
-  const current=state.people.find(c=>reportModel.sameCustomer(target,c))||target;
-  const saved=createAccountBinding(u,current,'manual',sales,actor);
-  commit(b.action==='rebind-login'?'重新绑定':'行内人工绑定',saved.id,'绑定至'+sales.userName,actor);
-}else if(b.action==='admin-bind'){
-  if(!['销售主管','IT Admin'].includes(actor))fail('仅销售主管和IT Admin可在后台人工绑定',403);
-  const user=state.directory.users.find(u=>u.id===b.id),customer=person(b.person);
-  const sales=bindingSalesUsers.find(s=>s.userId===b.salesUserId);if(!sales)fail('请选择关联销售');
-  if(user&&bindingForCustomer(customer,user.customerId))fail(reportModel.duplicateMessage,409);
-  const current=state.directory.records.find(r=>r.id===b.id);if(!current||b.bindingVersion!==current.bindingVersion)fail('账号数据已更新，请重新选择',409);
-  const record=createAccountBinding(user,customer,'manual',sales,actor);
-  commit('后台人工绑定',record.id,'选择企微客户、EC账号及关联销售',actor);
+  const links=wecomCustomerLinks();
+  let selected;
+  if(b.action==='bind-customer'){
+    selected=links.find(c=>c.key===b.contactKey);
+  }else{
+    const previous=b.action==='admin-bind'?person(b.person):suggestedCustomer(r,user);
+    selected=links.find(c=>reportModel.sameCustomer(c,previous)&&c.salesUserId===b.salesUserId);
+  }
+  if(!selected||!selected.active)fail('客户与添加人的关系不可用，请重新选择企微客户。',409);
+  const sales=bindingSalesUsers.find(m=>m.userId===selected.salesUserId&&m.active);
+  if(!sales)fail('添加人未激活，请重新选择企微客户。',409);
+  const saved=createAccountBinding(user,selected,'manual',sales,actor);
+  commit(r.unboundAt?'重新绑定':'后台人工绑定',saved.id,'企微客户 '+selected.name+'，添加人 '+sales.userName,actor);
 }else if(b.action==='bind-login'||b.action==='unbind-login'){
   const record=state.directory.records.find(r=>r.id===b.id);
   if(!record)fail('绑定关系记录不存在',404);

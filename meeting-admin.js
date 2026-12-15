@@ -59,54 +59,104 @@ function bindingDetail(id){
 }
 document.addEventListener('click',e=>{
  const detail=e.target.closest('[data-binding-detail]');if(detail)bindingDetail(detail.dataset.bindingDetail);
- const row=e.target.closest('[data-rebind-id]');if(row)openMemberPicker(row.dataset.rebindId);
+ const row=e.target.closest('[data-rebind-id]');
+ if(row&&canManageBindings())location.hash='login-history/customers/'+encodeURIComponent(row.dataset.rebindId);
 });
-function adminExistingBinding(personId,customerId){const p=data.people.find(p=>p.id===personId);return data.directory.records.find(r=>ReportModel.isBound(r)&&ReportModel.sameCustomer(p,r)&&data.directory.users.find(u=>u.id===r.id)?.customerId===customerId);}
-function openMemberPicker(id){
- if(!canManageBindings())return;
- const row=visibleLoginHistory({keyword:''}).find(r=>r.record.id===id);
- if(!row||ReportModel.isBound(row.record))return;
- const {record,user,company}=row,target=record.memberTarget;
- const customerName=target?.name||bindingCustomerName(record);
- const departments=[...new Set(data.bindingSalesUsers.map(m=>m.department))];
- openDialog('选择绑定成员',`<form id="member-form">
-   <div class="member-target"><strong>${esc(company?.name||'—')}</strong><div>EC 账号　${esc(user.customerId)}　　SF 联系人　${esc(user.name)}</div>
-   ${target?`<div>企微客户　<strong>${esc(customerName)}</strong>　　${target.unionid?'UnionID':'外部联系人 ID'}　${esc(target.unionid||target.externalId)}</div>`:`<label>企微客户　<select id="member-customer" required><option value="">请选择企微客户</option>${data.people.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}（${c.unionid?'微信':'企微'}） ${esc(c.unionid||c.externalId)}</option>`).join('')}</select></label>`}</div>
-   <div class="member-search"><select aria-label="筛选所属部门" id="member-dept"><option value="">全部部门</option>${departments.map(d=>`<option>${esc(d)}</option>`).join('')}</select><input aria-label="搜索企微成员" type="search" id="member-search" placeholder="搜索企微成员姓名或成员 ID"></div>
-   <div class="member-table"><table><thead><tr><th>选择</th><th>企微成员</th><th>成员ID</th><th>部门</th><th>状态</th></tr></thead><tbody id="member-list"></tbody></table></div>
-   <p id="member-error" role="alert"></p>
-   <div class="member-footer"><span id="member-selection">请选择一位成员</span><button type="button" data-zq-button onclick="closeDialog()">取消</button><button id="member-confirm" type="submit" data-zq-button="primary" class="primary" disabled>确认</button></div>
- </form>`);
- const dialog=$('dialog'),form=$('member-form'),confirm=$('member-confirm');
- dialog.classList.add('member-picker');dialog.addEventListener('close',()=>dialog.classList.remove('member-picker'),{once:true});
- let selected='',busy=false;
- const refresh=()=>{
-   const member=data.bindingSalesUsers.find(m=>m.userId===selected);
-   const customer=$('member-customer')?.value;
-   const exists=target?data.directory.records.some(r=>ReportModel.isBound(r)&&ReportModel.sameCustomer(r,target)&&data.directory.users.find(u=>u.id===r.id)?.customerId===user.customerId):customer&&adminExistingBinding(customer,user.customerId);
-   $('member-selection').textContent=member?'已选　'+member.userName+'（'+member.userId+'）':'请选择一位成员';
-   const missingCustomer=!target&&!customer;
-   $('member-error').textContent=exists?ReportModel.duplicateMessage:missingCustomer?'这条记录缺少可核对的客户身份，请先选择企微客户。':'';
-   confirm.disabled=Boolean(busy||!member?.active||missingCustomer||exists);
+function customerBindingPage(encodedId){
+ const row=visibleLoginHistory({}).find(r=>encodeURIComponent(r.record.id)===encodedId);
+ const back='<a class="customer-back" href="#login-history">返回尊享购绑定关系</a>';
+ if(!canManageBindings()||!row?.user.customerId||ReportModel.isBound(row.record)){
+   return '<div class="panel empty">该记录不可绑定，请返回列表核对最新记录。　'+back+'</div>';
+ }
+ const {record,user,company}=row;
+ const suggested=record.suggestedCustomer;
+ const query=suggested?.name||'';
+ return `<section id="customer-page" class="panel" data-binding-id="${esc(record.id)}">
+   <div class="customer-target">
+    <strong>绑定 EC 账号</strong><span>Customer ID　<b>${esc(user.customerId)}</b></span>
+    <span>SF 联系人　<b>${esc(user.sfContactName||user.name)}</b></span>
+    <span>公司　<b>${esc(company?.name||'—')}</b></span>${back}
+   </div>
+   <form id="customer-form">
+   <div class="customer-filters">
+    <select id="customer-kind" aria-label="企微客户类型"><option value="">全部企微客户</option><option value="wechat">微信客户</option><option value="wecom">企业微信客户</option></select>
+    <input id="customer-search" type="search" aria-label="搜索企微客户信息或添加人" placeholder="搜索企微客户信息 / 添加人" value="${esc(query)}">
+    <button type="button" id="customer-reset" data-zq-button>重置筛选</button>
+    <span id="customer-count" aria-live="polite"></span>
+   </div>
+   <div class="customer-scroll"><table><thead><tr>${['选择','企微客户信息','添加人','添加渠道','企微来源','流失状态','添加时间'].map(name=>'<th scope="col">'+name+'</th>').join('')}</tr></thead><tbody id="customer-list"></tbody></table></div>
+   <div class="customer-paging" hidden><button type="button" id="customer-prev">上一页</button><span id="customer-index"></span><button type="button" id="customer-next">下一页</button></div>
+   <div class="customer-actions"><div class="customer-feedback"><span id="customer-choice" aria-live="polite"></span><span id="customer-error" role="alert"></span></div>
+    <button type="button" id="customer-cancel" data-zq-button>取消</button><button id="customer-confirm" type="submit" class="primary" disabled>确认绑定</button>
+   </div></form></section>`;
+}
+function initCustomerBinding(){
+ const page=$('customer-page');
+ if(!page)return;
+ const id=page.dataset.bindingId;
+ const {record,user}=visibleLoginHistory({}).find(r=>r.record.id===id);
+ const accountRows=new Set(data.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
+ const bound=data.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
+ const preferred=c=>Number(ReportModel.sameCustomer(record.suggestedCustomer,c));
+ const contacts=data.customerLinks.map(c=>({...c,duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}))
+  .sort((a,b)=>preferred(b)-preferred(a));
+ const list=$('customer-list'),confirm=$('customer-confirm'),feedback=$('customer-choice'),error=$('customer-error');
+ const search=$('customer-search'),kind=$('customer-kind'),limit=10;
+ let selected=null,busy=false,current=1,shown=[];
+ function selection(){
+   confirm.disabled=busy||!selected;
+   error.textContent='';
+   feedback.textContent=selected?'已选客户　'+selected.name+'　　添加人　'+selected.salesUserName+'（'+selected.salesUserId+'）':'请勾选一条客户记录，该行添加人将作为绑定销售。';
+ }
+ function filter(reset=true){
+   if(reset)current=1;
+   selected=null;
+   const q=search.value.trim();
+   const matches=contacts.filter(c=>(!kind.value||kind.value===(c.unionid?'wechat':'wecom'))&&textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q));
+   const pages=Math.max(1,Math.ceil(matches.length/limit));
+   current=Math.max(1,Math.min(current,pages));
+   shown=matches.slice((current-1)*limit,current*limit);
+   list.innerHTML=shown.map((c,i)=>{
+     const disabled=c.duplicate||!c.active;
+     const label=c.duplicate?'已关联':!c.active?(c.lost?'已流失':'不可用'):'';
+     return `<tr class="${disabled?'customer-locked':''}">
+     <td><input type="radio" value="${i}" name="customer" aria-label="${esc(c.name+'，添加人'+c.salesUserName)}" ${disabled?'disabled':''}></td>
+     <td><div class="customer-label"><span class="customer-photo" aria-hidden="true">${c.unionid==='ui-X'?'<img src="./customer-avatar.png" alt="">':esc(c.name.slice(0,1))}</span>
+      <div><strong>${esc(c.name)}</strong> <span class="contact-origin">${c.unionid?'微信':'企微'}</span>${label?'<em>'+label+'</em>':''}
+      <small>${c.unionid?'UnionID':'外部联系人 ID'}　${esc(c.unionid||c.externalId)}</small></div></div></td>
+     <td>${esc(c.salesUserName)}</td><td>${esc(c.channel)}</td><td>${esc(c.source)}</td><td>${c.lost?'已流失':'未流失'}</td><td>${esc(time(c.addedAt))}</td></tr>`;
+   }).join('')||'<tr><td colspan="7" class="empty">未找到匹配的企微客户，请更换关键词或重置筛选。</td></tr>';
+   $('customer-count').textContent='共 '+matches.length+' 条记录';
+   $('customer-index').textContent=current+' / '+pages;
+   $('customer-prev').disabled=current===1;$('customer-next').disabled=current===pages;
+   page.querySelector('.customer-paging').hidden=pages<=1;
+   page.querySelector('.customer-scroll').scrollTop=0;
+   selection();
+ }
+ search.oninput=kind.onchange=()=>filter();
+ $('customer-reset').onclick=()=>{search.value='';kind.value='';filter();search.focus();};
+ $('customer-prev').onclick=()=>{current--;filter(false);};
+ $('customer-next').onclick=()=>{current++;filter(false);};
+ $('customer-cancel').onclick=()=>location.replace('#login-history');
+ list.onclick=e=>{
+   const radio=e.target.closest('tr')?.querySelector('input');
+   if(!radio||busy)return;
+   const contact=shown[Number(radio.value)];
+   if(radio.disabled){error.textContent=contact.duplicate?ReportModel.duplicateMessage:'客户与添加人的关系不可用，请重新选择。';return;}
+   radio.checked=true;selected=contact;selection();
  };
- const filter=()=>{
-   const list=data.bindingSalesUsers.filter(m=>(!$('member-dept').value||m.department===$('member-dept').value)&&textMatches([m.userName,m.userId],$('member-search').value.trim()));
-   if(!list.some(m=>m.userId===selected))selected='';
-   $('member-list').innerHTML=list.map(m=>`<tr><td><input type="radio" name="member" value="${esc(m.userId)}" aria-label="${esc(m.userName)}" ${m.userId===selected?'checked':''} ${m.active?'':'disabled'}></td><td>${esc(m.userName)}</td><td>${esc(m.userId)}</td><td>${esc(m.department)}</td><td>${m.active?'已激活':'未激活'}</td></tr>`).join('')||'<tr><td colspan="5">未找到匹配成员，请调整筛选条件。</td></tr>';
-   refresh();
- };
- $('member-dept').onchange=filter;$('member-search').oninput=filter;
- $('member-customer')?.addEventListener('change',refresh);
- $('member-list').onclick=e=>{const button=e.target.closest('tr')?.querySelector('input');if(button&&!button.disabled){button.checked=true;selected=button.value;refresh();}};
- $('member-list').onchange=e=>{selected=e.target.value;refresh();};
- form.onsubmit=async e=>{
-   e.preventDefault();if(busy||confirm.disabled||!canManageBindings())return;
+ list.onchange=e=>{selected=shown[Number(e.target.value)];selection();};
+ $('customer-form').onsubmit=async e=>{
+   e.preventDefault();
+   if(busy||confirm.disabled||!selected||!canManageBindings())return;
    busy=true;confirm.disabled=true;
+   const contact=selected;
+   const body={action:'bind-customer',actor:currentAdminRole,id,contactKey:contact.key,bindingVersion:record.bindingVersion};
    try{
-     const body={action:target?(record.unboundAt?'rebind-login':'bind-row'):'admin-bind',actor:currentAdminRole,id,person:$('member-customer')?.value,salesUserId:selected,bindingVersion:record.bindingVersion};
      data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-     closeDialog();render();toast('绑定成功，已更新企微销售用户ID和绑定企微销售姓名。');
-   }catch(error){if(dialog.open&&$('member-error')){$('member-error').textContent=error.message;busy=false;confirm.disabled=false;}}
+     if(page.isConnected)location.replace('#login-history');
+     toast('绑定成功，企微客户为'+contact.name+'，绑定销售为'+contact.salesUserName+'。');
+   }catch(err){busy=false;confirm.disabled=!selected;error.textContent=err.message;}
  };
- filter();$('member-search').focus();
+ filter();
 }

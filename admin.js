@@ -20,6 +20,7 @@ function render(){
   const body=$('body');
   body.innerHTML=dashboardPage();
   window.mountDemoButtons?.(body);
+  initCustomerBinding();
 }
 function openDialog(title,content){$('dialog').classList.remove('report-dialog');$('dialog-title').textContent=title;$('dialog-content').innerHTML=content;window.mountDemoButtons?.($('dialog-content'));if(!$('dialog').open)$('dialog').showModal();}
 function closeDialog(){$('dialog').close();}
