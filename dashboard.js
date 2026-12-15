@@ -158,7 +158,7 @@ function visibleLoginHistory(f=reportFilter()){
   return data.directory.users.map(user=>({user,record:records.get(user.id),...companies.get(user.companyId)}))
     .filter(row=>{
       const {user,record,sales}=row;
-      return record&&(!f.status||bindingState(record)===f.status)
+      return record&&String(user.customerId??'').trim()&&(!f.status||bindingState(record)===f.status)
         &&(!f.customerTypes?.length||f.customerTypes.includes(user.customerType))
         &&(!f.customerCategories?.length||f.customerCategories.includes(user.customerCategory))
         &&(!f.customerStatuses?.length||f.customerStatuses.includes(user.customerStatus||row.company?.customerStatus))
@@ -230,7 +230,7 @@ function loginHistoryPage(){
    <div class="report-filter-actions"><button class="primary" data-zq-button="primary">查询</button><button type="button" data-zq-button onclick="clearReportFilters()">重置筛选</button></div>
    <p id="report-error" role="alert"></p>
  </form>
- <div class="report-table-note">点击客户昵称查看资料。点击「绑定」进入企微客户列表，选择客户及其添加人。</div>
+ <div class="report-table-note">点击客户昵称查看资料。点击「绑定」，在弹出的企微客户列表中选择客户及其添加人。</div>
  ${table([...relationshipFields,'操作'],pagedRows(rows).map(relationshipRow),'未找到符合条件的绑定关系。')}${pagination(rows.length)}</section>`;
 }
 function confirmLoginBinding(id){
@@ -248,15 +248,11 @@ function confirmLoginBinding(id){
 document.addEventListener('click',event=>{const button=event.target.closest('[data-login-id]');if(button)confirmLoginBinding(button.dataset.loginId);});
 function dashboardPage(){
   if(/^#(?:relations|leads)(?:\/|$)/.test(location.hash))history.replaceState(null,'','#tasks');
-  const choosing=location.hash.startsWith('#login-history/customers/');
-  const historyActive=location.hash==='#login-history'||choosing,fieldsActive=location.hash==='#field-settings',bindingActive=location.hash==='#binding-dashboard';
+  if(location.hash.startsWith('#login-history/customers/'))history.replaceState(null,'','#login-history');
+  const historyActive=location.hash==='#login-history',fieldsActive=location.hash==='#field-settings',bindingActive=location.hash==='#binding-dashboard';
   for(const button of document.querySelectorAll('#nav button')){const selected=button.dataset.view===(fieldsActive?'field-settings':historyActive?'login-history':bindingActive?'binding-dashboard':'reports');button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
   if(bindingActive){$('page-title').textContent='绑定情况看板';$('crumb').textContent='绑定情况看板';$('page-desc').hidden=false;$('page-desc').textContent='按 Customer Code 查看已绑定公司数量和绑定率，分别统计全部、自动及人工关联。';return bindingDashboardPage();}
   if(fieldsActive){$('page-title').textContent='字段设置';$('crumb').textContent='字段设置 / 账号资料';$('page-desc').hidden=false;$('page-desc').textContent='自动同步市场线索字段，设置各字段是否在企微侧边栏显示。';return fieldSettingsPage();}
-  if(choosing){
-    $('page-title').textContent='企微客户列表';$('crumb').textContent='企微管理 / 企微客户 / 客户';$('page-desc').hidden=true;
-    return customerBindingPage(location.hash.slice('#login-history/customers/'.length));
-  }
   if(historyActive){$('page-title').textContent='尊享购绑定关系';$('crumb').textContent='市场线索 / 外部数据源 / 尊享购绑定关系';$('page-desc').hidden=false;$('page-desc').textContent='销售主管和 IT Admin 可将 EC 账号绑定到企微客户，或解除人工关联。';return loginHistoryPage();}
   const {taskId,companyId,task,company}=reportContext();
   const title=companyId?'用户明细':taskId?'群发任务详情':'群发数据看板';$('page-title').textContent=title;$('crumb').textContent=title;

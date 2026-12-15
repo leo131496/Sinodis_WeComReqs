@@ -60,103 +60,132 @@ function bindingDetail(id){
 document.addEventListener('click',e=>{
  const detail=e.target.closest('[data-binding-detail]');if(detail)bindingDetail(detail.dataset.bindingDetail);
  const row=e.target.closest('[data-rebind-id]');
- if(row&&canManageBindings())location.hash='login-history/customers/'+encodeURIComponent(row.dataset.rebindId);
+ if(row&&canManageBindings())openCustomerBinding(row.dataset.rebindId);
 });
-function customerBindingPage(encodedId){
- const row=visibleLoginHistory({}).find(r=>encodeURIComponent(r.record.id)===encodedId);
- const back='<a class="customer-back" href="#login-history">返回尊享购绑定关系</a>';
- if(!canManageBindings()||!row?.user.customerId||ReportModel.isBound(row.record)){
-   return '<div class="panel empty">该记录不可绑定，请返回列表核对最新记录。　'+back+'</div>';
+function openCustomerBinding(id){
+ const row=visibleLoginHistory({}).find(r=>r.record.id===id);
+ if(!canManageBindings()||!row?.user.customerId||ReportModel.isBound(row.record))return;
+ const {record,user}=row;
+ const dialog=$('dialog');
+ const title='企微客户列表';
+ const columns=['企微客户信息','添加人','添加渠道','企微来源','流失状态','添加时间'];
+ const source=$('login-history-list').querySelector('.table-wrap');
+ const scrollX=source.scrollLeft,scrollY=source.scrollTop;
+ dialog.classList.add('customer-picker');
+ openDialog(title,`<form id="customer-form">
+  <div class="customer-filters">
+   <select id="customer-kind" aria-label="企微客户类型"><option value="">全部企微客户</option><option value="wechat">微信客户</option><option value="wecom">企业微信客户</option></select>
+   <label class="customer-query"><input id="customer-search" type="search" autocomplete="off" aria-label="搜索企微客户信息或添加人" placeholder="请搜索企微客户信息/添加人"></label>
+   <span class="customer-repeat">未排除重复 <span title="同一客户有多个添加人时，分别显示每条记录。">?</span></span>
+   <button type="button" id="customer-more" aria-label="筛选流失状态" aria-expanded="false" aria-controls="customer-status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2 4h16M2 10h16M2 16h16"/><g fill="white"><circle cx="6" cy="4" r="1.6"/><circle cx="14" cy="10" r="1.6"/><circle cx="8" cy="16" r="1.6"/></g></svg></button>
+   <select id="customer-status" hidden aria-label="流失状态"><option value="">全部流失状态</option><option value="active">未流失</option><option value="lost">已流失</option></select>
+  </div>
+  <div class="customer-scroll"><table aria-label="企微客户列表"><thead><tr>${columns.map(name=>'<th scope="col">'+name+'</th>').join('')}</tr></thead><tbody id="customer-list"></tbody></table></div>
+  <div class="customer-paging"><span id="customer-count" aria-live="polite"></span><label>每页 <select id="customer-limit" aria-label="每页记录数"><option>10</option><option selected>20</option><option>50</option></select> 条记录</label><nav id="customer-pages" aria-label="客户列表分页"></nav></div>
+  <div class="customer-actions"><span id="customer-error" role="alert"></span>
+   <button type="button" id="customer-cancel">取消</button><button id="customer-confirm" type="submit" disabled>确认绑定</button>
+  </div></form>`);
+ const form=$('customer-form'),list=$('customer-list'),confirm=$('customer-confirm'),error=$('customer-error');
+ const search=$('customer-search'),kind=$('customer-kind'),status=$('customer-status'),pager=$('customer-pages');
+ const sync=document.createElement('div');
+ sync.className='customer-sync';
+ sync.innerHTML='<span id="customer-synced"></span><button type="button" id="customer-sync">同步企微客户</button>';
+ $('dialog-title').after(sync);
+ const closeButton=dialog.querySelector('header button.icon-btn');
+ let selected=null,busy=false,current=1,shown=[],contacts=[];
+ const preventBusyClose=e=>{if(busy)e.preventDefault();};
+ const leave=()=>{if(dialog.open)dialog.close();};
+ dialog.addEventListener('cancel',preventBusyClose);
+ window.addEventListener('hashchange',leave);
+ dialog.addEventListener('close',()=>{
+   dialog.removeEventListener('cancel',preventBusyClose);
+   window.removeEventListener('hashchange',leave);
+   dialog.classList.remove('customer-picker');
+   closeButton.disabled=false;
+   sync.remove();form.remove();
+ },{once:true});
+ function readContacts(state){
+   const accountRows=new Set(state.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
+   const bound=state.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
+   contacts=state.customerLinks.map(c=>({...c,duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}));
+   $('customer-synced').textContent='最后一次同步时间：'+time(Date.now()).replaceAll('/','-');
  }
- const {record,user,company}=row;
- const suggested=record.suggestedCustomer;
- const query=suggested?.name||'';
- return `<section id="customer-page" class="panel" data-binding-id="${esc(record.id)}">
-   <div class="customer-target">
-    <strong>绑定 EC 账号</strong><span>Customer ID　<b>${esc(user.customerId)}</b></span>
-    <span>SF 联系人　<b>${esc(user.sfContactName||user.name)}</b></span>
-    <span>公司　<b>${esc(company?.name||'—')}</b></span>${back}
-   </div>
-   <form id="customer-form">
-   <div class="customer-filters">
-    <select id="customer-kind" aria-label="企微客户类型"><option value="">全部企微客户</option><option value="wechat">微信客户</option><option value="wecom">企业微信客户</option></select>
-    <input id="customer-search" type="search" aria-label="搜索企微客户信息或添加人" placeholder="搜索企微客户信息 / 添加人" value="${esc(query)}">
-    <button type="button" id="customer-reset" data-zq-button>重置筛选</button>
-    <span id="customer-count" aria-live="polite"></span>
-   </div>
-   <div class="customer-scroll"><table><thead><tr>${['选择','企微客户信息','添加人','添加渠道','企微来源','流失状态','添加时间'].map(name=>'<th scope="col">'+name+'</th>').join('')}</tr></thead><tbody id="customer-list"></tbody></table></div>
-   <div class="customer-paging" hidden><button type="button" id="customer-prev">上一页</button><span id="customer-index"></span><button type="button" id="customer-next">下一页</button></div>
-   <div class="customer-actions"><div class="customer-feedback"><span id="customer-choice" aria-live="polite"></span><span id="customer-error" role="alert"></span></div>
-    <button type="button" id="customer-cancel" data-zq-button>取消</button><button id="customer-confirm" type="submit" class="primary" disabled>确认绑定</button>
-   </div></form></section>`;
-}
-function initCustomerBinding(){
- const page=$('customer-page');
- if(!page)return;
- const id=page.dataset.bindingId;
- const {record,user}=visibleLoginHistory({}).find(r=>r.record.id===id);
- const accountRows=new Set(data.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
- const bound=data.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
- const preferred=c=>Number(ReportModel.sameCustomer(record.suggestedCustomer,c));
- const contacts=data.customerLinks.map(c=>({...c,duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}))
-  .sort((a,b)=>preferred(b)-preferred(a));
- const list=$('customer-list'),confirm=$('customer-confirm'),feedback=$('customer-choice'),error=$('customer-error');
- const search=$('customer-search'),kind=$('customer-kind'),limit=10;
- let selected=null,busy=false,current=1,shown=[];
  function selection(){
    confirm.disabled=busy||!selected;
    error.textContent='';
-   feedback.textContent=selected?'已选客户　'+selected.name+'　　添加人　'+selected.salesUserName+'（'+selected.salesUserId+'）':'请勾选一条客户记录，该行添加人将作为绑定销售。';
  }
+ function pageButtons(pages){
+   const button=(to,text,label,attrs='')=>`<button type="button" data-page="${to}" aria-label="${label}" ${attrs}>${text}</button>`;
+   const items=[button(current-1,'‹','上一页',current===1?'disabled':'')];
+   for(let i=1;i<=pages;i++){
+     if(i!==1&&i!==pages&&Math.abs(current-i)>2){
+       if(items.at(-1)!=='<span>…</span>')items.push('<span>…</span>');
+       continue;
+     }
+     items.push(button(i,i,'第 '+i+' 页',i===current?'aria-current="page"':''));
+   }
+   items.push(button(current+1,'›','下一页',current===pages?'disabled':''));
+   pager.innerHTML=items.join('');
+ }
+ const memberIcon='<svg class="adder-icon" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><circle cx="9" cy="5" r="4"/><path d="M2 15a7 5 0 0 1 14 0q0 2-7 2t-7-2"/></svg>';
+ const wechatIcon='<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M9 14H6l-3 1 1-3C-2 5 11 0 14 8"/><path d="M16 16l2 1-.8-2C23 8 9 5 9 12c0 3 3 5 7 4Z"/><path d="M6 7h1m2 0h1m2 5h1m2 0h1"/></svg>';
  function filter(reset=true){
    if(reset)current=1;
    selected=null;
-   const q=search.value.trim();
-   const matches=contacts.filter(c=>(!kind.value||kind.value===(c.unionid?'wechat':'wecom'))&&textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q));
+   const q=search.value.trim(),limit=Number($('customer-limit').value);
+   const matches=contacts.filter(c=>(!kind.value||kind.value===(c.unionid?'wechat':'wecom'))&&
+    (!status.value||status.value===(c.lost?'lost':'active'))&&textMatches([c.name,c.unionid,c.externalId,c.salesUserName,c.salesUserId],q));
    const pages=Math.max(1,Math.ceil(matches.length/limit));
    current=Math.max(1,Math.min(current,pages));
    shown=matches.slice((current-1)*limit,current*limit);
    list.innerHTML=shown.map((c,i)=>{
-     const disabled=c.duplicate||!c.active;
-     const label=c.duplicate?'已关联':!c.active?(c.lost?'已流失':'不可用'):'';
-     return `<tr class="${disabled?'customer-locked':''}">
-     <td><input type="radio" value="${i}" name="customer" aria-label="${esc(c.name+'，添加人'+c.salesUserName)}" ${disabled?'disabled':''}></td>
-     <td><div class="customer-label"><span class="customer-photo" aria-hidden="true">${c.unionid==='ui-X'?'<img src="./customer-avatar.png" alt="">':esc(c.name.slice(0,1))}</span>
-      <div><strong>${esc(c.name)}</strong> <span class="contact-origin">${c.unionid?'微信':'企微'}</span>${label?'<em>'+label+'</em>':''}
-      <small>${c.unionid?'UnionID':'外部联系人 ID'}　${esc(c.unionid||c.externalId)}</small></div></div></td>
-     <td>${esc(c.salesUserName)}</td><td>${esc(c.channel)}</td><td>${esc(c.source)}</td><td>${c.lost?'已流失':'未流失'}</td><td>${esc(time(c.addedAt))}</td></tr>`;
-   }).join('')||'<tr><td colspan="7" class="empty">未找到匹配的企微客户，请更换关键词或重置筛选。</td></tr>';
-   $('customer-count').textContent='共 '+matches.length+' 条记录';
-   $('customer-index').textContent=current+' / '+pages;
-   $('customer-prev').disabled=current===1;$('customer-next').disabled=current===pages;
-   page.querySelector('.customer-paging').hidden=pages<=1;
-   page.querySelector('.customer-scroll').scrollTop=0;
+     const reason=c.duplicate?ReportModel.duplicateMessage:!c.active?'客户与添加人的关系不可用，请重新选择。':'';
+     const avatar=c.unionid==='ui-X'?'<img src="./customer-avatar.png" alt="">':esc(c.name.slice(0,1));
+     return `<tr data-index="${i}" ${reason?'class="customer-locked" title="'+esc(reason)+'"':''}>
+      <td><label class="customer-label"><input type="radio" name="customer" value="${i}" aria-label="${esc(c.name+'，添加人'+c.salesUserName)}" ${reason?'disabled':''}>
+      <span class="customer-photo" aria-hidden="true">${avatar}</span>${esc(c.name)}<span class="contact-origin" title="${c.unionid?'微信':'企业微信'}">${c.unionid?wechatIcon:'企'}</span></label></td>
+      <td>${memberIcon}${esc(c.salesUserName)}</td><td>${esc(c.channel)}</td><td>${esc(c.source)}</td><td>${c.lost?'已流失':'未流失'}</td><td>${esc(time(c.addedAt).replaceAll('/','-'))}</td></tr>`;
+   }).join('')||'<tr><td colspan="6" class="empty">未找到匹配的企微客户</td></tr>';
+   $('customer-count').innerHTML='共 <b>'+matches.length+'</b> 条记录';
+   pageButtons(pages);
+   form.querySelector('.customer-scroll').scrollTop=0;
    selection();
  }
- search.oninput=kind.onchange=()=>filter();
- $('customer-reset').onclick=()=>{search.value='';kind.value='';filter();search.focus();};
- $('customer-prev').onclick=()=>{current--;filter(false);};
- $('customer-next').onclick=()=>{current++;filter(false);};
- $('customer-cancel').onclick=()=>location.replace('#login-history');
+ $('customer-more').onclick=function(){status.hidden=!status.hidden;this.setAttribute('aria-expanded',String(!status.hidden));if(!status.hidden)status.focus();};
+ search.oninput=kind.onchange=status.onchange=$('customer-limit').onchange=()=>filter();
+ pager.onclick=e=>{const b=e.target.closest('button[data-page]');if(!b||b.disabled)return;current=Number(b.dataset.page);filter(false);};
+ $('customer-cancel').onclick=closeDialog;
+ $('customer-sync').onclick=async function(){
+   this.disabled=true;
+   try{
+     const next=await request('/api/state');
+     if(!dialog.open||!form.isConnected)return;
+     readContacts(next);filter();
+   }catch(err){error.textContent=err.message;}
+   finally{this.disabled=false;}
+ };
  list.onclick=e=>{
-   const radio=e.target.closest('tr')?.querySelector('input');
-   if(!radio||busy)return;
-   const contact=shown[Number(radio.value)];
-   if(radio.disabled){error.textContent=contact.duplicate?ReportModel.duplicateMessage:'客户与添加人的关系不可用，请重新选择。';return;}
-   radio.checked=true;selected=contact;selection();
+   const tr=e.target.closest('tr[data-index]');
+   if(!tr||busy)return;
+   const input=tr.querySelector('input');
+   if(input.disabled){selected=null;list.querySelectorAll('input:checked').forEach(x=>x.checked=false);selection();error.textContent=tr.title;return;}
+   input.checked=true;selected=shown[Number(input.value)];selection();
  };
  list.onchange=e=>{selected=shown[Number(e.target.value)];selection();};
- $('customer-form').onsubmit=async e=>{
+ form.onsubmit=async e=>{
    e.preventDefault();
    if(busy||confirm.disabled||!selected||!canManageBindings())return;
-   busy=true;confirm.disabled=true;
+   busy=true;confirm.disabled=true;closeButton.disabled=true;form.inert=true;
    const contact=selected;
    const body={action:'bind-customer',actor:currentAdminRole,id,contactKey:contact.key,bindingVersion:record.bindingVersion};
    try{
      data=await request('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-     if(page.isConnected)location.replace('#login-history');
+     closeDialog();render();
+     const wrap=$('login-history-list')?.querySelector('.table-wrap');
+     if(wrap){wrap.scrollLeft=scrollX;wrap.scrollTop=scrollY;}
      toast('绑定成功，企微客户为'+contact.name+'，绑定销售为'+contact.salesUserName+'。');
-   }catch(err){busy=false;confirm.disabled=!selected;error.textContent=err.message;}
+   }catch(err){busy=false;closeButton.disabled=false;form.inert=false;confirm.disabled=!selected;error.textContent=err.message;}
  };
- filter();
+ readContacts(data);filter();
+ search.focus({preventScroll:true});
 }
