@@ -43,7 +43,7 @@
 
 .report-table-heading{flex-wrap:wrap}.report-export{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}.report-export-scope{font-size:12px;color:#637b8d;white-space:nowrap}@media(max-width:700px){.report-export{width:100%;justify-content:space-between}}
 
-.report-filters.binding-history-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.binding-history-filters label{min-width:0}.binding-history-filters input[type=search],.binding-history-filters select{width:100%}.binding-history-filters #report-error{grid-column:1/-1}.binding-history-filters .report-filter-actions{grid-column:4;justify-content:flex-end}.task-kpi-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin:22px 0}.task-kpi-grid>div{background:#f5f8fa;padding:14px;border-radius:5px}.task-kpi-grid span{font-size:12px;color:#61798a}.task-kpi-grid strong{display:block;font-size:24px;color:#25475e;margin:5px 0}.task-kpi-grid small{font-size:11px;color:#6e8291}.metric-definition{font-size:12px;margin:12px 0;color:#61798a}.metric-definition summary{cursor:pointer}.conversion-pending{display:flex;flex-wrap:wrap;gap:16px;padding:14px;background:#fff8ec;margin-top:18px;font-size:13px}.conversion-pending small{flex-basis:100%;color:#8a6a3c}.delivery-failure{color:#b45e4b}#login-history-list table{min-width:1600px}#company-ledger table{min-width:1560px}#task-list table{min-width:1380px}
+.report-filters.binding-history-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.binding-history-filters label{min-width:0}.binding-history-filters input[type=search],.binding-history-filters select{width:100%}.binding-history-filters #report-error{grid-column:1/-1}.binding-history-filters .report-filter-actions{grid-column:4;justify-content:flex-end}.task-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}.task-kpi-grid>div{background:#f5f8fa;padding:14px;border-radius:5px}.task-kpi-grid span{font-size:14px;color:#345269;font-weight:600}.task-kpi-grid strong{display:block;font-size:24px;color:#25475e;margin:5px 0}.task-kpi-grid small{font-size:12px;color:#506879}.metric-definition{font-size:12px;margin:12px 0;color:#61798a}.metric-definition summary{cursor:pointer}.conversion-pending{display:flex;flex-wrap:wrap;gap:16px;padding:14px;background:#fff8ec;margin-top:18px;font-size:13px}.conversion-pending small{flex-basis:100%;color:#8a6a3c}.delivery-failure{color:#b45e4b}#login-history-list table{min-width:1600px}#company-ledger table{min-width:1560px}#task-list table{min-width:1380px}
 #task-list th,#task-list td{padding:13px 10px;white-space:nowrap}
 #task-list td:nth-child(2){min-width:156px;max-width:200px;white-space:normal}
 #task-list td:nth-child(3){width:22%;white-space:normal}
@@ -51,8 +51,8 @@
 #task-list :is(th,td):last-child{position:sticky;right:0;background:white;box-shadow:-1px 0 0 #e6edf2;text-align:center}
 #task-list th:last-child{background:#f4f7fa}
 .task-totals>div{padding:14px 22px}.task-totals strong{font-size:25px}
-@media(max-width:1460px){.task-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1150px){.task-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.report-filters.binding-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.binding-history-filters .report-filter-actions{grid-column:auto}}@media(max-width:600px){.task-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filters.binding-history-filters{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:1150px){.task-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filters.binding-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.binding-history-filters .report-filter-actions{grid-column:auto}}@media(max-width:600px){.task-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filters.binding-history-filters{grid-template-columns:minmax(0,1fr)}}
 
 
 
@@ -214,3 +214,7 @@ body:has(#dialog.customer-picker[open]){overflow:hidden}
  .reporting:has(#analysis-frame:not([hidden])) .workspace{display:flex;flex-direction:column;flex:1;min-height:0}
  #analysis-frame:not([hidden]){flex:1;min-height:0}
 }
+
+.user-context{grid-template-columns:1.6fr 1.3fr 1fr 1fr}
+@media(max-width:1080px){.user-context{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.user-context,.task-kpi-grid{grid-template-columns:1fr}}

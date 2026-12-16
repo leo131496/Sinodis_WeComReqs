@@ -17,7 +17,7 @@ const associationLabel=status=>status==='automatic'?'已关联（自动关联）
 const bindingLabels={automatic:'自动关联',manual:'人工关联',pending:'待关联'};
 const silhouette='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="#d9d9d9"/><path d="M9 58v-7c0-12 10-17 23-17s23 5 23 17v7" fill="#d9d9d9"/></svg>';
 function portraitMarkup(){
-  const name=personLabel(selected),phone=selected==='X'?'15000816103':'—',customer=serverState?.people.find(p=>p.id===selected),tags=customer?.tags||[];
+  const name=personLabel(selected),customer=serverState?.people.find(p=>p.id===selected),phone=customer?.phone||'—',tags=customer?.tags||[];
   const leadSummary=customer?.leadSummary||{};
   const fields=[['姓名',leadSummary.name],['手机号',leadSummary.phone],['公司',leadSummary.company],['SF Customer Code',leadSummary.customerCode],['客户状态',leadSummary.customerStatus],['客户渠道',leadSummary.channel],['销售人名称',leadSummary.salesName],['销售人ID',leadSummary.salesId],['邮箱',leadSummary.email]];
   return `<section class="portrait-card current-portrait"><header class="portrait-identity"><div class="portrait-avatar">${selected==='X'?'<img src="./customer-avatar.png" alt="学沫卡罗头像">':silhouette}</div><div><h1>${esc(name)} <span class="wechat-label">@${customer?.contactType==='wecom'?'企业微信':'微信'}</span></h1><p class="portrait-remark">${esc(name)}</p></div></header><div class="portrait-contact"><div class="portrait-summary-heading"><h2>概要信息</h2><button data-zq-button="text" class="link portrait-more" id="profile-more" aria-expanded="${profileExpanded}" onclick="profileExpanded=!profileExpanded;render()">${profileExpanded?'收起资料':'查看更多'}</button></div><dl class="portrait-facts"><div><dt>手机号</dt><dd>${phone}</dd></div>${fields.map(([label,value])=>`<div><dt>${esc(label)} <span class="lead-source-label">市场线索</span></dt><dd>${esc(value||'—')}</dd></div>`).join('')}${profileExpanded?`<div><dt>企微客户ID</dt><dd>${esc(customer?.externalId||'—')}</dd></div><div><dt>unionid</dt><dd>${esc(customer?.unionid||'—')}</dd></div>`:''}</dl></div><section class="portrait-tags"><div class="portrait-tags-heading"><h2>致趣标签</h2><button data-zq-button="text" class="link" id="profile-tags-edit" onclick="editProfileTags()">编辑</button>${tags.length>3?`<button data-zq-button="text" class="link" id="profile-tags-expand" aria-expanded="${tagsExpanded}" onclick="tagsExpanded=!tagsExpanded;render()">${tagsExpanded?'收起':'展开'}</button>`:''}</div><div class="portrait-tag-list ${tagsExpanded?'expanded':''}">${(tagsExpanded?tags:tags.slice(0,3)).map(tag=>`<span>${esc(tag)}</span>`).join('')||'<span class="no-tags">暂无标签</span>'}</div></section><div class="portrait-members"><span>添加成员</span>${selected==='X'?'<img class="portrait-member-avatars" src="./customer-members.png" alt="学沫卡罗的添加成员">':'<span class="portrait-member">'+esc(customer?.sender||'—')+'</span>'}</div></section>`;
@@ -110,13 +110,25 @@ function renderCompanyResults(){
   }
   const {company,users}=directoryResult;
   const customer=serverState.people.find(p=>p.id===selected);
-  const description=customer?.unionid?'同一客户与同一 EC 账号只可关联一次。':ReportModel.bindingIdentity(customer)?'当前客户为企微联系人，使用本企业的外部联系人 ID 识别。相同客户与账号只能关联一次。':'缺少客户身份信息，请同步企微外部联系人后重试。';
+  const canBind=Boolean(ReportModel.bindingIdentity(customer));
+  const description=!canBind?'客户身份信息不完整，请先同步企微客户资料。':customer.unionid?'同一客户与同一 EC 账号只可关联一次。':'企业微信客户按本企业的外部联系人 ID 识别。同一客户与同一 EC 账号只可关联一次。';
   const summary=`<aside class="directory-help"><strong>当前客户　${esc(customer.name)}</strong><p>${description}</p></aside>`;
-  const cards=users.map(user=>{
-    const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code],['UnionID',user.unionids?.join('、')||'—']];
-    if(user.externalIds?.length)fields.push(['企微外部联系人 ID',user.externalIds.join('、')]);
-    const status=user.currentBinding?`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state ${user.currentBinding.status}" aria-label="${associationLabel(user.currentBinding.status)}，EC账号 ${esc(user.customerId)}">${associationLabel(user.currentBinding.status)}</button>`:`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${ReportModel.bindingIdentity(customer)?'':'disabled'}>关联当前客户</button>`;
-    return `<article class="company-person" data-company-user="${esc(user.id)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
+  const cards=users.flatMap(user=>{
+    // A binding to a different customer is read-only. One action targets the current chat.
+    const rows=user.bindings.length?user.bindings:[null];
+    return rows.map((binding,index)=>{
+      const fields=[['账号联系人',user.name],['手机号码',user.phone],...customerFields(user),['Customer ID',user.customerId],['Customer Code',company.code]];
+      if(binding)fields.push(['企微客户',binding.name],['绑定类型',bindingLabels[binding.status]]);
+      fields.push(['UnionID',binding?.unionid||'—']);
+      if(binding?.externalId&&!binding.unionid)fields.push(['企微外部联系人 ID',binding.externalId]);
+      let status='';
+      if(binding?.current){
+        status=`<button type="button" data-bound-info="${esc(user.id)}" class="customer-link-state ${binding.status}" aria-label="${associationLabel(binding.status)}，EC账号 ${esc(user.customerId)}">${associationLabel(binding.status)}</button>`;
+      }else if(!user.currentBinding&&index===0){
+        status=`<button type="button" class="customer-link-action" data-bind-login="${esc(user.id)}" aria-label="关联当前客户，EC账号 ${esc(user.customerId)}" ${canBind?'':'disabled'}>关联当前客户</button>`;
+      }
+      return `<article class="company-person" data-company-user="${esc(binding?.id||user.id)}" data-ec-account="${esc(user.customerId)}"><div class="directory-heading"><strong>EC账号 ${esc(user.customerId)}</strong>${status}</div>${directoryFields(fields)}</article>`;
+    });
   }).join('');
   el.innerHTML=cards?summary+cards:'<div class="empty no-ec-account"><strong>该公司暂无EC账号</strong><p>请先通过现有流程创建EC账号，再进行关联。账号创建后，可通过企微手动发送账号信息给客户，无需等待客户主动登录。</p></div>';
 
@@ -161,7 +173,7 @@ function confirmDirectoryBinding(id){
   const record=directoryRecord(id),user=directoryResult?.users.find(item=>item.id===id);
   if(!user||!record||mobilePending)return;
   const current=serverState.people.find(c=>c.id===selected);
-  if(!ReportModel.bindingIdentity(current)){toast('缺少客户身份信息，请同步企微外部联系人后重试');return;}
+  if(!ReportModel.bindingIdentity(current)){toast('客户身份信息不完整，请先同步企微客户资料。');return;}
   if(user.currentBinding)return showExistingBinding(user,current);
   openSheet('确认关联',`<form class="directory-confirm" data-id="${esc(id)}" data-version="${record.bindingVersion}" data-person="${esc(current.id)}" onsubmit="event.preventDefault();bindDirectoryUser(this)">
     <p>是否将以下 EC 账号与当前企微客户关联？</p>
@@ -181,7 +193,7 @@ async function bindDirectoryUser(form){
   sheet.setAttribute('aria-busy','true');
   buttons.forEach(button=>button.disabled=true);
   try{
-    const result=await mobileAction({action:'bind-login',id,person,sessionSalesId,bindingVersion:Number(version),remark:form.elements.remark.value.trim(),binding:{bindingStatus:'manual',unionid:customer.unionid,salesUserId:sales.userId,salesUserName:sales.userName}});
+    const result=await mobileAction({action:'bind-manual',id,person,sessionSalesId,bindingVersion:Number(version),remark:form.elements.remark.value.trim()});
     if(!result){
       duplicate=document.getElementById('toast').textContent===ReportModel.duplicateMessage;
       if(!duplicate)return;
@@ -200,7 +212,7 @@ async function bindDirectoryUser(form){
     return;
   }
   document.getElementById('screen').focus({preventScroll:true});
-  toast('关联成功');
+  toast('已保存人工绑定');
 }
 document.addEventListener('click',event=>{
   const detail=event.target.closest('[data-account-detail]');if(detail)openDetail(detail.dataset.accountDetail,route==='home'?'home':'leads');

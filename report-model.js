@@ -56,9 +56,21 @@
     return Boolean(a.corpId&&a.corpId===b.corpId&&(a.externalUserId||a.externalId)&&(a.externalUserId||a.externalId)===(b.externalUserId||b.externalId));
   }
   const duplicateMessage='该用户已被关联，不能再次关联';
+  const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
+  // Work from the task snapshot, never from today's contacts or the number of EC accounts.
+  function friendCounts(targets,roster){
+    const selected=new Set(),sent=new Set();
+    for(const target of targets){
+      if(!target.externalId||target.isFriend===false)continue;
+      const key=friendKey(target);
+      if(!roster.has(key))continue;
+      selected.add(key);
+      if(target.delivery==='sent')sent.add(key);
+    }
+    return {selectedFriends:selected.size,sentFriends:sent.size};
+  }
   function prepareMeetingReports(directory){
     let changed=false;
-    const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
     const friends=new Set(directory.contacts.filter(c=>c.externalId&&c.isFriend!==false).map(friendKey));
     for(const task of directory.tasks){
       // Save the friend roster at selection so later contact changes cannot rewrite this task.
@@ -94,16 +106,25 @@
   }
   function taskCompanies(task,owner=''){
     const clicked=new Set((task.clicks||[]).map(c=>c.personKey));
+    const roster=new Set(task.friendKeys||[]);
+    const targetsByUser=new Map();
+    for(const t of task.targets){
+      if(owner&&t.sender!==owner)continue;
+      const key=personKey(t);
+      if(!targetsByUser.has(key))targetsByUser.set(key,[]);
+      targetsByUser.get(key).push(t);
+    }
     return task.ledger.companies.filter(hasCompanyCode).map(company=>{
       const users=company.users.filter(u=>u.delivery!=='not_targeted').flatMap(user=>{
-        const receipts=task.targets.filter(t=>personKey(t)===user.key&&(!owner||t.sender===owner));
+        const receipts=targetsByUser.get(user.key)||[];
         if(!receipts.length)return [];
         const receipt=receipts.find(t=>t.delivery==='sent')||receipts.find(t=>t.delivery==='failed')||receipts[0];
         const sent=receipts.some(t=>t.delivery==='sent');
         return [{...user,sent,delivery:receipt.delivery,senders:unique(receipts.map(t=>t.sender)),clicked:task.clickTracking?(sent&&clicked.has(user.key)):null}];
       });
       const coveredUsers=users.filter(u=>u.sent).length;
-      return {...company,users,sent:coveredUsers>0,coveredUsers,taskOwners:unique(users.flatMap(u=>u.senders)),expectedUsers:users.length,
+      const counts=friendCounts(users.flatMap(u=>targetsByUser.get(u.key)),roster);
+      return {...company,...counts,users,sent:coveredUsers>0,coveredUsers,taskOwners:unique(users.flatMap(u=>u.senders)),expectedUsers:users.length,
         linkedCustomers:unique(users.flatMap(u=>u.customerIds)).length,successRate:users.length?coveredUsers/users.length:null,
         clickedUsers:task.clickTracking?users.filter(u=>u.clicked).length:null};
     }).filter(c=>c.users.length);
@@ -114,10 +135,8 @@
     const successful=[...recipients.values()].filter(t=>t.delivery==='sent').length;
     const clicks=new Set((task.clicks||[]).map(c=>c.personKey).filter(key=>recipients.get(key)?.delivery==='sent'));
     const companies=taskCompanies(task);
-    const roster=new Set(task.friendKeys||[]);
-    const addedFriends=unique(task.targets.filter(t=>t.externalId&&t.isFriend!==false)
-      .map(t=>(t.corpId||'demo-corp')+':'+t.externalId).filter(key=>roster.has(key))).length;
-    return {addedFriends,accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
+    const counts=friendCounts(task.targets,new Set(task.friendKeys||[]));
+    return {...counts,addedFriends:counts.selectedFriends,accounts:unique(task.targets.map(t=>t.sender)).length,recipients:recipients.size,linkedCustomers:unique(companies.flatMap(c=>c.users.flatMap(u=>u.customerIds))).length,
       successful,successRate:recipients.size?successful/recipients.size:null,clicked:task.clickTracking?clicks.size:null,ctr:task.clickTracking&&successful?clicks.size/successful:null};
   }
   function bindingOverview(state){
@@ -187,9 +206,14 @@
     prepareCompanyDetails(directory);saveLedgers(directory);prepareMeetingReports(directory);return directory;
   }
   function resolve(target,directory){
-    if(!target.unionid)return {matches:[],issues:['用户缺少 UnionID']};
-    const leads=directory.leads.filter(l=>leadPeople(l).includes(target.unionid));
-    if(!leads.length)return {matches:[],issues:['UnionID 未匹配到线索']};
+    // Historical data without a relationship snapshot uses the original lead match.
+    // For new tasks resolve both source types from the effective view at selection time.
+    if(!bindingIdentity(target))return {matches:[],issues:['缺少客户身份信息']};
+    const leads=directory.bindingRecords
+      ?directory.bindingRecords.filter(r=>isBound(r)&&sameCustomer(target,r))
+        .map(r=>({id:r.leadId||r.id,customerId:r.customerId}))
+      :directory.leads.filter(l=>target.unionid&&leadPeople(l).includes(target.unionid));
+    if(!leads.length)return {matches:[],issues:[target.unionid?'UnionID 未匹配到有效关联':'外部联系人未匹配到有效绑定']};
     const matches=[],issues=[];
     for(const lead of leads){
       if(!lead.customerId){issues.push('线索缺少 Customer ID');continue;}
@@ -249,9 +273,11 @@
     const sentTimes=rows.filter(r=>r.target.delivery==='sent').map(r=>r.target.deliveryTime).filter(Boolean).sort();
     return {version:1,recordedAt:directory.syncedAt||directory.pulledAt||new Date().toISOString(),companies,coveredCompanies:unique(companies.filter(c=>c.sent).map(c=>c.code)).length,status,sendTime:task.sendTime||sentTimes[0]||null,counts,unmatched:rows.filter(r=>!r.matches.length).map(r=>({...userRecord({...r.target,...people.get(r.key)},[],r),issues:r.issues}))};
   }
-  function saveLedgers(directory){
+  function saveLedgers(directory,bindingRecords){
     let changed=false;
-    for(const task of directory.tasks)if(!task.ledger){task.ledger=buildLedger(directory,task);changed=true;}
+    const snapshot={...directory,bindingRecords};
+    // Later changes of account or seller cannot modify a saved campaign.
+    for(const task of directory.tasks)if(!task.ledger){task.ledger=buildLedger(snapshot,task);changed=true;}
     return changed;
   }
   const taskStatusLabels={sent:'已发送',partial:'部分发送',pending:'待发送',failed:'发送失败',unknown:'待同步'};
@@ -260,7 +286,7 @@
       if(state.blocked.some(r=>r.person===target.person&&r.account===account.id))return [];
       const sources=[];
       if(state.events.some(e=>e.person===target.person&&e.account===account.id))sources.push('历史登录');
-      if(state.bindings.some(e=>e.person===target.person&&e.account===account.id))sources.push('人工绑定');
+      if(state.manualBindings?.some(r=>isBound(r)&&r.customerId===account.id&&sameCustomer(r,state.people.find(c=>c.id===target.person))))sources.push('人工绑定');
       if(!sources.length)return [];
       return [{leadId:account.leadId||'DEMO-LEAD-'+account.id,customerId:account.id,customerCode:account.code||'',company:account.company||'',sfContactId:account.sfContactId||'',salesName:account.salesName||'',salesId:account.salesId||'',salesOffice:account.salesOffice||'',region:account.region||'待同步',leadStatus:account.status||'待同步',sources,matched:target.accounts.includes(account.id)}];
     });

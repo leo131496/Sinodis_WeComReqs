@@ -54,8 +54,14 @@ function relationshipRow(row){
 }
 function bindingDetail(id){
  const row=visibleLoginHistory({keyword:''}).find(r=>r.record.id===id);if(!row)return;
- const values=bindingFields(row);
- openDialog('绑定详情',`<dl class="relation-confirm binding-detail-list">${relationshipFields.map(i=>`<div><dt>${i}</dt><dd>${esc(values[i]||'—')}</dd></div>`).join('')}</dl><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">关闭</button></div>`);
+ const values=bindingFields(row),identity=row.record.lastCustomer||row.record;
+ const fields=[...relationshipFields,'数据来源'];
+ values['数据来源']=row.record.source==='ec'?'EC 账号登录记录（只读）':row.record.alsoMapped?'企微人工绑定、EC 账号登录记录':'企微人工绑定';
+ if(!identity.unionid&&(identity.externalUserId||identity.externalId)){
+   fields.splice(fields.indexOf('UnionID')+1,0,'企微外部联系人 ID');
+   values['企微外部联系人 ID']=identity.externalUserId||identity.externalId;
+ }
+ openDialog('绑定详情',`<dl class="relation-confirm binding-detail-list">${fields.map(i=>`<div><dt>${i}</dt><dd>${esc(values[i]||'—')}</dd></div>`).join('')}</dl><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">关闭</button></div>`);
 }
 document.addEventListener('click',e=>{
  const detail=e.target.closest('[data-binding-detail]');if(detail)bindingDetail(detail.dataset.bindingDetail);
@@ -154,7 +160,7 @@ function openCustomerBinding(id){
      const avatar=c.unionid==='ui-X'?'<img src="./customer-avatar.png" alt="">':esc(c.name.slice(0,1));
      return `<tr data-index="${i}" ${reason?'class="customer-locked" title="'+esc(reason)+'"':''}>
       <td><label class="customer-label"><input type="radio" name="customer" value="${i}" aria-label="${esc(c.name)}" ${blocked?'disabled':''}>
-      <span class="customer-photo" aria-hidden="true">${avatar}</span>${esc(c.name)}</label></td>
+      <span class="customer-photo" aria-hidden="true">${avatar}</span>${esc(c.name)}${c.contactType==='wecom'?' · 企业微信':''}</label></td>
       <td><span class="adder-name">${esc(c.salesUserName)}</span></td><td>${esc(c.channel)}</td><td>${esc(c.source)}</td><td>${c.lost?'已流失':'未流失'}</td><td>${esc(time(c.addedAt).replaceAll('/','-'))}</td></tr>`;
    }).join('')||'<tr><td colspan="6" class="empty">未找到匹配的企微客户</td></tr>';
    $('customer-count').innerHTML='共 <b>'+matches.length+'</b> 条记录';
