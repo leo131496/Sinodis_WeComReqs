@@ -1026,9 +1026,6 @@ function ecMapping(source,user){
   return {id,customerId:user.customerId,unionid:unionid.trim(),leadId,customerName,
     loginAt:boundAt||bindingUpdatedAt||modifiedAt||(automaticLoginExamples[id]?'2026-11-11T10:20:00+08:00':null)};
 }
-function manualIdentity(r){
-  return JSON.stringify([r.corpId,r.externalUserId,r.customerId]);
-}
 function prepareBindingSources(){
   const migrate=!state.bindingSourceVersion;
   if(migrate){
@@ -1070,7 +1067,27 @@ function refreshBindingView(){
       customerName:m.customerName,bindingStatus:'automatic',source:'ec',boundAt:m.loginAt,
       bindingUpdatedAt:m.loginAt,bindingVersion:1,version:1,salesUserId:null,salesUserName:null});
   }
+  // Provide stable example IDs only for the bundled company contacts. Never infer
+  // a customer's identity from the account contact's name, phone or Customer ID.
+  const samples=new Map(legacyExamples.contacts.map(c=>[c.id,c]));
+  const ids=new Map();
+  for(const c of [...state.people,...state.reporting.contacts]){
+    if(!c.unionid)continue;
+    const sample=samples.get(c.id);
+    if(!c.externalId&&sample?.unionId===c.unionid&&c.corpId==='demo-corp')
+      c.externalId=ids.get(c.unionid)?.id||'wm-'+sample.id;
+    if(!c.externalId||!c.corpId)continue;
+    const prior=ids.get(c.unionid);
+    if(!prior)ids.set(c.unionid,{id:c.externalId,corp:c.corpId});
+    else if(prior.id!==c.externalId||prior.corp!==c.corpId)prior.ambiguous=true;
+  }
   const records=state.directory.users.map(u=>rows.get(u.id)).filter(Boolean);
+  for(const row of records){
+    const target=row.lastCustomer||row,ref=ids.get(target.unionid);
+    if(!ref||ref.ambiguous||target.externalId||target.externalUserId||target.corpId&&target.corpId!==ref.corp)continue;
+    if(row.lastCustomer)row.lastCustomer={...target,corpId:ref.corp,externalId:ref.id};
+    else Object.assign(row,{corpId:ref.corp,externalUserId:ref.id});
+  }
   Object.defineProperty(state.directory,'records',{value:records,enumerable:false,configurable:true});
 }
 function accountRow(user,customer){
@@ -1088,11 +1105,10 @@ function accountRow(user,customer){
 function createManualBinding(user,customer,sales,actor,remark=''){
   if(!user?.customerId)fail('请先创建EC账号，再进行关联');
   if(typeof remark!=='string'||remark.length>200)fail('绑定备注最多填写200个字符');
-  if(!customer.corpId||!customer.externalId)fail('缺少企微外部联系人 ID，请先同步企微客户资料。');
+  if(!reportModel.bindingIdentity(customer))fail('缺少 UnionID 和有效的外部联系人 ID，请先同步企微客户资料。');
   if(customer.reachable===false||!sales?.userId)fail('客户与销售的关系不可用，请核对后重试。',409);
-  const identity={customerId:user.customerId,corpId:customer.corpId,externalUserId:customer.externalId};
-  if(bindingForCustomer(customer,user.customerId)||state.manualBindings.some(r=>
-    r.bindingStatus==='manual'&&manualIdentity(r)===manualIdentity(identity)))fail(reportModel.duplicateMessage,409);
+  const identity={customerId:user.customerId,corpId:customer.corpId,externalUserId:customer.externalId||null};
+  if(bindingForCustomer(customer,user.customerId))fail(reportModel.duplicateMessage,409);
   const row=accountRow(user,customer),now=new Date().toISOString();
   const record={...identity,id:row.id,leadId:row.leadId||user.leadId||null,version:row.version||1,
     bindingVersion:row.bindingVersion+1,customerName:customer.name,unionid:customer.unionid||'',
@@ -1401,6 +1417,8 @@ function canQueryCompany(company,personId,sales=demoSalesUser){
     r.active===true&&r.salesUserId===sales.userId&&r.companyId===company.id&&r.customerCode===company.code));
 }
 function bindingForCustomer(customer,customerId){
+  if(state.bindingSourceVersion)return reportModel.matchingBinding(state.directory.records,customerId,customer);
+  // Pre-migration fixtures can have a Customer ID only on the EC account.
   return state.directory.records.find(r=>reportModel.isBound(r)&&reportModel.sameCustomer(r,customer)&&
     state.directory.users.find(u=>u.id===r.id)?.customerId===customerId);
 }
@@ -1423,12 +1441,15 @@ function companyDirectory(b){
       relations.get(u.customerId).push({
         id:r.id,status:r.bindingStatus,name:previousCustomer(r).name||u.name,
         unionid:r.unionid||'',externalId:r.externalUserId||'',
-        current:reportModel.sameCustomer(r,customer)
+        current:false
       });
     }
     const users=companyAccountUsers(company.id).map(user=>{
       const bindings=relations.get(user.customerId)||[];
-      return {...viewUsers.get(user.id),bindings,currentBinding:bindings.find(r=>r.current)||null};
+      const match=bindingForCustomer(customer,user.customerId);
+      const currentBinding=bindings.find(r=>r.id===match?.id)||null;
+      if(currentBinding)currentBinding.current=true;
+      return {...viewUsers.get(user.id),bindings,currentBinding};
     });
     return {company,users,revision:state.revision};
   }

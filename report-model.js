@@ -55,6 +55,21 @@
     if(a.unionid&&b.unionid)return false;
     return Boolean(a.corpId&&a.corpId===b.corpId&&(a.externalUserId||a.externalId)&&(a.externalUserId||a.externalId)===(b.externalUserId||b.externalId));
   }
+  // Look up a customer in an account's active rows. A seller is never part of either key.
+  const externalKey=c=>{
+    const id=String(c?.externalUserId||c?.externalId||'').trim(),corp=String(c?.corpId||'').trim();
+    return id&&corp?JSON.stringify([corp,id]):'';
+  };
+  function matchingBinding(records,customerId,customer){
+    const account=String(customerId??'').trim();
+    if(!account||!customer)return null;
+    const rows=records.filter(r=>isBound(r)&&String(r.customerId??'').trim()===account);
+    const uid=String(customer.unionid||'').trim();
+    const byUnion=uid&&rows.find(r=>String(r.unionid||'').trim()===uid);
+    if(byUnion)return byUnion;
+    const ext=externalKey(customer);
+    return ext&&rows.find(r=>externalKey(r)===ext)||null;
+  }
   const duplicateMessage='该用户已被关联，不能再次关联';
   const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
   // Work from the task snapshot, never from today's contacts or the number of EC accounts.
@@ -94,9 +109,9 @@
       }
       if(task.meetingMetricsVersion===1)continue;
       task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
-      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'示例群发链接，用于演示点击统计'};
+      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'SCRM 短链接点击示例'};
       task.clickTracking=Boolean(task.attachment?.type==='link');
-      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'示例点击数据'})):[];
+      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'SCRM 短链接点击示例'})):[];
       for(const company of task.ledger?.companies||[])for(const [i,user] of company.users.entries()){
         if(!user.role)user.role=['Admin','采购','Chef'][i%3];
       }
@@ -292,6 +307,6 @@
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
+  const model={matchingBinding,bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);

@@ -171,7 +171,7 @@ body:has(#dialog.customer-picker[open]){overflow:hidden}
 #login-history-list td .binding-note-cell{white-space:nowrap}
 
 /* Separate the company, WeCom identity and binding columns. */
-#login-history-list tr > :is(:nth-child(8),:nth-child(15),:nth-child(18)){border-left:1px solid #e2eaf0}
+#login-history-list tr > :is(:nth-child(8),:nth-child(15),:nth-child(19)){border-left:1px solid #e2eaf0}
 #login-history-list .binding-history-filters .report-filter-actions{align-self:end}
 #login-history-list .binding-history-filters #report-error:empty{display:none}
 

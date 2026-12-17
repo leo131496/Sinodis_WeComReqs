@@ -364,6 +364,21 @@ init();document.getElementById('screen').innerHTML='<p class="empty" role="statu
     if(a.unionid&&b.unionid)return false;
     return Boolean(a.corpId&&a.corpId===b.corpId&&(a.externalUserId||a.externalId)&&(a.externalUserId||a.externalId)===(b.externalUserId||b.externalId));
   }
+  // Look up a customer in an account's active rows. A seller is never part of either key.
+  const externalKey=c=>{
+    const id=String(c?.externalUserId||c?.externalId||'').trim(),corp=String(c?.corpId||'').trim();
+    return id&&corp?JSON.stringify([corp,id]):'';
+  };
+  function matchingBinding(records,customerId,customer){
+    const account=String(customerId??'').trim();
+    if(!account||!customer)return null;
+    const rows=records.filter(r=>isBound(r)&&String(r.customerId??'').trim()===account);
+    const uid=String(customer.unionid||'').trim();
+    const byUnion=uid&&rows.find(r=>String(r.unionid||'').trim()===uid);
+    if(byUnion)return byUnion;
+    const ext=externalKey(customer);
+    return ext&&rows.find(r=>externalKey(r)===ext)||null;
+  }
   const duplicateMessage='该用户已被关联，不能再次关联';
   const friendKey=person=>(person.corpId||'demo-corp')+':'+person.externalId;
   // Work from the task snapshot, never from today's contacts or the number of EC accounts.
@@ -403,9 +418,9 @@ init();document.getElementById('screen').innerHTML='<p class="empty" role="statu
       }
       if(task.meetingMetricsVersion===1)continue;
       task.messageType=task.messageType||(/关怀|回访/.test(task.name)?'客户关怀':/备货|权益/.test(task.name)?'促销活动':/新品|冬季/.test(task.name)?'趋势报告':'产品资讯');
-      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'示例群发链接，用于演示点击统计'};
+      if(/^SAMPLE-/.test(task.id)&&!task.attachment)task.attachment={type:'link',title:task.name+'资料',description:'SCRM 短链接点击示例'};
       task.clickTracking=Boolean(task.attachment?.type==='link');
-      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'示例点击数据'})):[];
+      if(!task.clicks)task.clicks=task.clickTracking?taskRows(directory,task).filter(r=>r.target.delivery==='sent').filter((r,i)=>i%3===0).map(r=>({personKey:r.key,time:r.target.deliveryTime,source:'SCRM 短链接点击示例'})):[];
       for(const company of task.ledger?.companies||[])for(const [i,user] of company.users.entries()){
         if(!user.role)user.role=['Admin','采购','Chef'][i%3];
       }
@@ -601,7 +616,7 @@ init();document.getElementById('screen').innerHTML='<p class="empty" role="statu
     });
     return {...target,corpId:'demo-corp',associations,delivery:'unknown',deliveryTime:null,issue:associations.length?'':'没有有效关联线索'};
   }
-  const model={bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
+  const model={matchingBinding,bindingIdentity,sameCustomer,isBound,duplicateMessage,taskCategory,prepareMeetingReports,taskCompanies,taskMetrics,demoData,resolve,linkedLeads,taskRows,buildLedger,saveLedgers,deliveryLabels,taskStatusLabels,personKey,snapshotTarget,hasCompanyCode,prepareCompanyDetails,coverage,bindingOverview,customerStatusValues};
   if(typeof module!=='undefined')module.exports=model;else root.ReportModel=model;
 })(globalThis);
 
@@ -1634,9 +1649,6 @@ function ecMapping(source,user){
   return {id,customerId:user.customerId,unionid:unionid.trim(),leadId,customerName,
     loginAt:boundAt||bindingUpdatedAt||modifiedAt||(automaticLoginExamples[id]?'2026-11-11T10:20:00+08:00':null)};
 }
-function manualIdentity(r){
-  return JSON.stringify([r.corpId,r.externalUserId,r.customerId]);
-}
 function prepareBindingSources(){
   const migrate=!state.bindingSourceVersion;
   if(migrate){
@@ -1678,7 +1690,27 @@ function refreshBindingView(){
       customerName:m.customerName,bindingStatus:'automatic',source:'ec',boundAt:m.loginAt,
       bindingUpdatedAt:m.loginAt,bindingVersion:1,version:1,salesUserId:null,salesUserName:null});
   }
+  // Provide stable example IDs only for the bundled company contacts. Never infer
+  // a customer's identity from the account contact's name, phone or Customer ID.
+  const samples=new Map(legacyExamples.contacts.map(c=>[c.id,c]));
+  const ids=new Map();
+  for(const c of [...state.people,...state.reporting.contacts]){
+    if(!c.unionid)continue;
+    const sample=samples.get(c.id);
+    if(!c.externalId&&sample?.unionId===c.unionid&&c.corpId==='demo-corp')
+      c.externalId=ids.get(c.unionid)?.id||'wm-'+sample.id;
+    if(!c.externalId||!c.corpId)continue;
+    const prior=ids.get(c.unionid);
+    if(!prior)ids.set(c.unionid,{id:c.externalId,corp:c.corpId});
+    else if(prior.id!==c.externalId||prior.corp!==c.corpId)prior.ambiguous=true;
+  }
   const records=state.directory.users.map(u=>rows.get(u.id)).filter(Boolean);
+  for(const row of records){
+    const target=row.lastCustomer||row,ref=ids.get(target.unionid);
+    if(!ref||ref.ambiguous||target.externalId||target.externalUserId||target.corpId&&target.corpId!==ref.corp)continue;
+    if(row.lastCustomer)row.lastCustomer={...target,corpId:ref.corp,externalId:ref.id};
+    else Object.assign(row,{corpId:ref.corp,externalUserId:ref.id});
+  }
   Object.defineProperty(state.directory,'records',{value:records,enumerable:false,configurable:true});
 }
 function accountRow(user,customer){
@@ -1696,11 +1728,10 @@ function accountRow(user,customer){
 function createManualBinding(user,customer,sales,actor,remark=''){
   if(!user?.customerId)fail('请先创建EC账号，再进行关联');
   if(typeof remark!=='string'||remark.length>200)fail('绑定备注最多填写200个字符');
-  if(!customer.corpId||!customer.externalId)fail('缺少企微外部联系人 ID，请先同步企微客户资料。');
+  if(!reportModel.bindingIdentity(customer))fail('缺少 UnionID 和有效的外部联系人 ID，请先同步企微客户资料。');
   if(customer.reachable===false||!sales?.userId)fail('客户与销售的关系不可用，请核对后重试。',409);
-  const identity={customerId:user.customerId,corpId:customer.corpId,externalUserId:customer.externalId};
-  if(bindingForCustomer(customer,user.customerId)||state.manualBindings.some(r=>
-    r.bindingStatus==='manual'&&manualIdentity(r)===manualIdentity(identity)))fail(reportModel.duplicateMessage,409);
+  const identity={customerId:user.customerId,corpId:customer.corpId,externalUserId:customer.externalId||null};
+  if(bindingForCustomer(customer,user.customerId))fail(reportModel.duplicateMessage,409);
   const row=accountRow(user,customer),now=new Date().toISOString();
   const record={...identity,id:row.id,leadId:row.leadId||user.leadId||null,version:row.version||1,
     bindingVersion:row.bindingVersion+1,customerName:customer.name,unionid:customer.unionid||'',
@@ -2009,6 +2040,8 @@ function canQueryCompany(company,personId,sales=demoSalesUser){
     r.active===true&&r.salesUserId===sales.userId&&r.companyId===company.id&&r.customerCode===company.code));
 }
 function bindingForCustomer(customer,customerId){
+  if(state.bindingSourceVersion)return reportModel.matchingBinding(state.directory.records,customerId,customer);
+  // Pre-migration fixtures can have a Customer ID only on the EC account.
   return state.directory.records.find(r=>reportModel.isBound(r)&&reportModel.sameCustomer(r,customer)&&
     state.directory.users.find(u=>u.id===r.id)?.customerId===customerId);
 }
@@ -2031,12 +2064,15 @@ function companyDirectory(b){
       relations.get(u.customerId).push({
         id:r.id,status:r.bindingStatus,name:previousCustomer(r).name||u.name,
         unionid:r.unionid||'',externalId:r.externalUserId||'',
-        current:reportModel.sameCustomer(r,customer)
+        current:false
       });
     }
     const users=companyAccountUsers(company.id).map(user=>{
       const bindings=relations.get(user.customerId)||[];
-      return {...viewUsers.get(user.id),bindings,currentBinding:bindings.find(r=>r.current)||null};
+      const match=bindingForCustomer(customer,user.customerId);
+      const currentBinding=bindings.find(r=>r.id===match?.id)||null;
+      if(currentBinding)currentBinding.current=true;
+      return {...viewUsers.get(user.id),bindings,currentBinding};
     });
     return {company,users,revision:state.revision};
   }

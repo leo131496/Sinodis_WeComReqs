@@ -11,7 +11,7 @@ function bindingCustomerName(r){
 const relationshipFields=[
  'One ID','LeadsID','客户微信昵称','SF Contact Name','手机号码','Customer ID','角色',
  '公司名称','公司编码(From SF)','归属销售','销售 Office','渠道','客户类型','客户类别',
- 'UnionID','企微销售用户ID','绑定企微销售姓名','绑定类型','绑定时间','解绑时间','绑定备注'
+ 'UnionID','外部联系人ID','企微销售用户ID','绑定企微销售姓名','绑定类型','绑定时间','解绑时间','绑定备注'
 ];
 function relationshipSales(company){
  const owner=company?.owner
@@ -27,7 +27,7 @@ function bindingFields({user,record:r,company,sales=relationshipSales(company)})
    'SF Contact Name':user.sfContactName||user.name,'手机号码':user.phone,'Customer ID':user.customerId,'角色':user.role,
    '公司名称':company?.name,'公司编码(From SF)':company?.sfCompanyCode||company?.code,
    '归属销售':sales.ownerName,'销售 Office':sales.salesOffice,'渠道':user.customerChannel,
-   '客户类型':user.customerType,'客户类别':user.customerCategory,UnionID:id.unionid,
+   '客户类型':user.customerType,'客户类别':user.customerCategory,UnionID:id.unionid,'外部联系人ID':id.externalUserId||id.externalId||'',
    '企微销售用户ID':r.salesUserId,'绑定企微销售姓名':r.salesUserName,
    '绑定类型':active?loginBindingLabels[r.bindingStatus]:'',
    '绑定时间':fmt(r.boundAt),'解绑时间':fmt(r.unboundAt),
@@ -54,13 +54,9 @@ function relationshipRow(row){
 }
 function bindingDetail(id){
  const row=visibleLoginHistory({keyword:''}).find(r=>r.record.id===id);if(!row)return;
- const values=bindingFields(row),identity=row.record.lastCustomer||row.record;
+ const values=bindingFields(row);
  const fields=[...relationshipFields,'数据来源'];
  values['数据来源']=row.record.source==='ec'?'EC 账号登录记录（只读）':row.record.alsoMapped?'企微人工绑定、EC 账号登录记录':'企微人工绑定';
- if(!identity.unionid&&(identity.externalUserId||identity.externalId)){
-   fields.splice(fields.indexOf('UnionID')+1,0,'企微外部联系人 ID');
-   values['企微外部联系人 ID']=identity.externalUserId||identity.externalId;
- }
  openDialog('绑定详情',`<dl class="relation-confirm binding-detail-list">${fields.map(i=>`<div><dt>${i}</dt><dd>${esc(values[i]||'—')}</dd></div>`).join('')}</dl><div class="relation-dialog-actions"><button data-zq-button onclick="closeDialog()">关闭</button></div>`);
 }
 document.addEventListener('click',e=>{
@@ -111,10 +107,9 @@ function openCustomerBinding(id){
    dialog.classList.remove('customer-picker');
    form.remove();
  },{once:true});
- const accountRows=new Set(data.directory.users.filter(u=>u.customerId===user.customerId).map(u=>u.id));
- const bound=data.directory.records.filter(r=>accountRows.has(r.id)&&ReportModel.isBound(r));
+ const bound=data.directory.records.filter(r=>r.customerId===user.customerId&&ReportModel.isBound(r));
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'});
- const contacts=data.customerLinks.map(c=>({...c,addedDay:day.format(new Date(c.addedAt)),duplicate:bound.some(r=>ReportModel.sameCustomer(c,r))}));
+ const contacts=data.customerLinks.map(c=>({...c,addedDay:day.format(new Date(c.addedAt)),duplicate:Boolean(ReportModel.matchingBinding(bound,user.customerId,c))}));
  function selection(){
    confirm.disabled=busy||!selected;
    error.textContent='';
